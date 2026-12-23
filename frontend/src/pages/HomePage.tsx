@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { outlineButton, primaryButton } from '../components/buttonStyles'
+import { HowItWorksLink } from '../components/HowItWorksLink'
 import { LockIcon, MoonIcon } from '../components/icons'
 import { usePageTitle } from '../lib/usePageTitle'
 
@@ -67,6 +68,7 @@ export function HomePage() {
           <p className="max-w-75 text-balance text-[19px] text-ink-soft leading-normal">
             막차가 가장 이른 사람에 맞춰 모임을 끝낼 시각을 찾아요.
           </p>
+          <HowItWorksLink className="text-[17px]" />
         </section>
 
         <section
@@ -124,7 +126,7 @@ export function HomePage() {
       <footer className="flex flex-col gap-3 border-surface-strong border-t px-6 pt-8 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
         <p className="text-ink-muted text-xs leading-normal">
           막차 시각은 공공 교통 데이터를 바탕으로 계산한 참고값이에요. 출발 전에 지도 앱에서 한 번
-          더 확인하세요. 버스가 포함된 경로는 오차가 있을 수 있어요.
+          더 확인하세요. 지금은 지하철만 계산해요.
         </p>
         <p className="border-surface-strong border-t pt-4 text-ink-faint text-xs">
           © 2026 moonroute

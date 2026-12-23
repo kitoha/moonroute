@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import type { Meeting, Participant } from '../api/meetings'
 import { outlineButton, primaryButton } from '../components/buttonStyles'
+import { HowItWorksLink } from '../components/HowItWorksLink'
 import { CopyIcon, ShareIcon } from '../components/icons'
 import { LinkFeedback } from '../components/LinkFeedback'
 import { LoadingScreen } from '../components/LoadingScreen'
@@ -147,6 +148,7 @@ function Result({ meeting, isOutdated }: { meeting: Meeting; isOutdated: boolean
         <p className="px-6 pt-6 text-ink-faint text-xs leading-relaxed">
           막차 시각은 참고용이에요. 출발 전에 지도 앱에서 한 번 더 확인하세요.
         </p>
+        <HowItWorksLink className="self-start px-6 text-[13px]" />
         <ResultActions code={code} title={title} hasOwnEntry={enteredHere.length > 0} />
       </main>
 

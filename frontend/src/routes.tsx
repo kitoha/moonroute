@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router'
 import { AppLayout } from './components/AppLayout'
 import { CreateMeetingPage } from './pages/CreateMeetingPage'
 import { HomePage } from './pages/HomePage'
+import { HowItWorksPage } from './pages/HowItWorksPage'
 import { JoinMeetingPage } from './pages/JoinMeetingPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ResultPage } from './pages/ResultPage'
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: '/', element: <HomePage /> },
       { path: '/new', element: <CreateMeetingPage /> },
+      { path: '/how-it-works', element: <HowItWorksPage /> },
       { path: '/m/:code/share', element: <ShareMeetingPage /> },
       { path: '/m/:code/join', element: <JoinMeetingPage /> },
       { path: '/m/:code', element: <ResultPage /> },
