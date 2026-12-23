@@ -1,5 +1,7 @@
 package com.kitoha.moonroute.meeting
 
+import com.kitoha.moonroute.lasttrain.RouteOption
+import com.kitoha.moonroute.lasttrain.RouteSummary
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -11,7 +13,9 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
+import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.annotations.UpdateTimestamp
+import org.hibernate.type.SqlTypes
 import java.time.Instant
 import java.util.UUID
 
@@ -29,6 +33,10 @@ class Participant(
     val deadlineAt: Instant?,
     val arriveAt: Instant?,
     val hasEstimate: Boolean,
+    @JdbcTypeCode(SqlTypes.JSON)
+    val routeSummary: RouteSummary?,
+    @JdbcTypeCode(SqlTypes.JSON)
+    val otherOptions: List<RouteOption>?,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
