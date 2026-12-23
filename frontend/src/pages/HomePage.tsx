@@ -47,7 +47,7 @@ export function HomePage() {
             오늘 몇 시까지
             <br />놀 수 있을까.
           </h1>
-          <p className="text-[19px] text-ink-soft leading-snug">
+          <p className="text-balance text-[19px] text-ink-soft leading-snug">
             링크 하나로, 모두의 막차를 한 번에.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-3">
@@ -64,7 +64,7 @@ export function HomePage() {
         <section className="flex flex-col items-center gap-4 bg-section px-6 py-18 text-center">
           <p className="font-semibold text-[17px] text-ink-soft">가장 먼저 떠나는 사람 기준</p>
           <p className="font-semibold text-[88px] leading-none tracking-[-3px]">23:12</p>
-          <p className="max-w-75 text-[19px] text-ink-soft leading-normal">
+          <p className="max-w-75 text-balance text-[19px] text-ink-soft leading-normal">
             막차가 가장 이른 사람에 맞춰 모임을 끝낼 시각을 찾아요.
           </p>
         </section>
@@ -103,7 +103,7 @@ export function HomePage() {
             <br />
             저장하지 않아요.
           </h2>
-          <p className="max-w-78 text-[17px] text-ink-soft leading-normal">
+          <p className="max-w-78 text-balance text-[17px] text-ink-soft leading-normal">
             집 위치는 막차 계산에만 쓰고 저장하지 않아요. 다른 사람에게는 동네 이름만 보여요.
           </p>
         </section>
