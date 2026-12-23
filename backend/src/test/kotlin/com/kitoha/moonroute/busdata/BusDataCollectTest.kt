@@ -65,6 +65,21 @@ class BusDataCollectTest(
     }
 
     @Test
+    fun collectsVillageRoutesLast() {
+        api.answer = { call ->
+            if (call == ROUTE_LIST_CALL) {
+                BusApiReply.Received(busFixture("route-list").replace("\"104900002\"", "\"100000001\""))
+            } else {
+                BusApiReply.Received(busFixture("route-stops-100100522"))
+            }
+        }
+
+        collect()
+
+        assertEquals("100000001", api.calls.last())
+    }
+
+    @Test
     fun resumesWithRemainingRoutes() {
         val first = collect(limit = 3)
         assertEquals(CollectStop.REQUESTED_LIMIT, first.stoppedBy)

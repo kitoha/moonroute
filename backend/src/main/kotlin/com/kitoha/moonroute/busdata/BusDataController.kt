@@ -19,8 +19,8 @@ class BusDataController(private val collector: BusDataCollector, private val loa
     ): CollectReport = collector.collect(limit, fresh)
 
     @PostMapping("/load")
-    fun load(): ResponseEntity<LoadReport> {
-        val report = loader.load()
+    fun load(@RequestParam(defaultValue = "false") allowMissing: Boolean): ResponseEntity<LoadReport> {
+        val report = loader.load(allowMissing)
         return ResponseEntity.status(if (report.loaded) HttpStatus.OK else HttpStatus.CONFLICT).body(report)
     }
 }

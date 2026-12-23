@@ -14,8 +14,10 @@ data class ListedBusRoute(
     val hasStopTimes: Boolean get() = type != BusRouteType.NIGHT
 
     companion object {
-        fun seoulRoutesIn(routeList: BusResponse): List<ListedBusRoute> =
-            routeList.items.mapNotNull(::seoulRouteOrNull).distinctBy { it.id }.sortedBy { it.id }
+        fun seoulRoutesIn(routeList: BusResponse): List<ListedBusRoute> = routeList.items
+            .mapNotNull(::seoulRouteOrNull)
+            .distinctBy { it.id }
+            .sortedWith(compareBy({ it.type == BusRouteType.VILLAGE }, { it.id }))
 
         private fun seoulRouteOrNull(item: JsonNode): ListedBusRoute? {
             val id = item.textOf("busRouteId").takeIf(sourceRouteId::matches) ?: return null
