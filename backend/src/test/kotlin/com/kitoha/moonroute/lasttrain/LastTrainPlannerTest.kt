@@ -133,6 +133,37 @@ class LastTrainPlannerTest {
     }
 
     @Test
+    fun limitsRideByEveryStopItPassesWhenLastTimesAreOutOfOrder() {
+        val city = City()
+        val stops = arrayOf(Stop(0.0, "23:00"), Stop(5.0, "23:10"), Stop(10.0, "22:50"), Stop(15.0, "23:30"))
+        city.bus("146", 10, 10, *stops)
+
+        val beforeDrop = city.plan(0.0, 5.0).recommended
+        val acrossDrop = city.plan(0.0, 15.0).recommended
+
+        assertEquals(sec("23:00"), beforeDrop?.busFromPlace?.departSec)
+        assertEquals(sec("22:30"), acrossDrop?.busFromPlace?.departSec)
+        assertEquals(sec("23:00"), acrossDrop?.homeSec)
+    }
+
+    @Test
+    fun ignoresLastTimeThatTheLastBusFromStartCannotExplain() {
+        val city = City()
+        city.bus("146", 10, 10, Stop(0.0, "22:00"), Stop(5.0, "25:00"), Stop(10.0, "25:10"), Stop(15.0, "22:30"))
+
+        assertEquals(sec("22:10"), city.plan(5.0, 10.0).recommended?.busFromPlace?.departSec)
+        assertEquals(sec("22:20"), city.plan(5.0, 10.0).recommended?.homeSec)
+    }
+
+    @Test
+    fun skipsOutOfOrderRouteWhenItsStartTimeIsUnknown() {
+        val city = City()
+        city.bus("146", 10, 10, Stop(0.0, null), Stop(5.0, "23:10"), Stop(10.0, "22:50"))
+
+        assertEquals(ParticipantStatus.UNSUPPORTED, city.plan(5.0, 10.0).status)
+    }
+
+    @Test
     fun crossesMidnight() {
         val city = City()
         city.bus("146", 10, 20, Stop(0.0, "23:50"), Stop(5.0, "24:10"), Stop(10.0, "24:30"))

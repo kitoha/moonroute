@@ -3,6 +3,7 @@ package com.kitoha.moonroute.busdata
 import tools.jackson.databind.JsonNode
 
 private const val SECONDS_PER_DAY = 86_400
+private const val SERVICE_DAY_MIXUP_SEC = 12 * 3_600
 internal const val SERVICE_DAY_START_HOUR = 4
 private val stopClock = Regex("(\\d{2}):(\\d{2})")
 private val routeClock = Regex("\\d{8}(\\d{2})(\\d{2})(\\d{2})")
@@ -27,8 +28,8 @@ sealed interface BusRouteStops {
             if (stops.size < 2) return Excluded("탈 수 있는 정류장이 부족함")
             if (!stops.map { it.seq }.isStrictlyIncreasing()) return Excluded("정류장 순서가 어긋남")
             val corrected = listOf(withRouteDeparture(stops, route)) + stops.drop(1)
-            if (!corrected.mapNotNull { it.lastDepartureSec }.isNeverDecreasing()) {
-                return Excluded("막차 시각 순서가 어긋남")
+            if (corrected.mapNotNull { it.lastDepartureSec }.mixesServiceDays()) {
+                return Excluded("새벽 운행이라 막차 날짜가 섞임")
             }
             if (corrected.all { it.lastDepartureSec == null }) return Excluded("막차 시각이 없음")
             return Usable(corrected)
@@ -48,9 +49,15 @@ sealed interface BusRouteStops {
         }
 
         private fun withRouteDeparture(stops: List<BusRouteStop>, route: ListedBusRoute): BusRouteStop {
-            val next = stops.drop(1).firstNotNullOfOrNull { it.lastDepartureSec }
+            val following = stops.drop(1).mapNotNull { it.lastDepartureSec }
+            val next = following.firstOrNull()
+            val isOutOfOrder = following.zipWithNext().any { (earlier, later) -> earlier > later }
             val fromOrigin = routeClock.matchEntire(route.lastDepartureFromOrigin)?.toServiceDaySec(route)
-            return stops.first().copy(lastDepartureSec = fromOrigin?.takeIf { next == null || it <= next })
+            return stops.first().copy(
+                lastDepartureSec = fromOrigin?.takeIf {
+                    isOutOfOrder || next == null || it <= next
+                },
+            )
         }
 
         private fun MatchResult.toServiceDaySec(route: ListedBusRoute): Int? {
@@ -64,6 +71,7 @@ sealed interface BusRouteStops {
 
         private fun List<Int>.isStrictlyIncreasing() = zipWithNext().all { (earlier, later) -> earlier < later }
 
-        private fun List<Int>.isNeverDecreasing() = zipWithNext().all { (earlier, later) -> earlier <= later }
+        private fun List<Int>.mixesServiceDays() =
+            zipWithNext().any { (earlier, later) -> earlier - later >= SERVICE_DAY_MIXUP_SEC }
     }
 }

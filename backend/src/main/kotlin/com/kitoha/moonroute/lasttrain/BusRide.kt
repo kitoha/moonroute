@@ -59,7 +59,7 @@ class BusHop(
 
         fun between(route: BusRoute, from: BusCall, to: BusCall, boardBufferSec: Int): BusHop? {
             val lastBoardSec = route.lastBoardSec(from, to) ?: return null
-            val lastArriveSec = to.lastDepartSec ?: return null
+            val lastArriveSec = route.lastArriveSec(from, to, lastBoardSec) ?: return null
             return BusHop(route, from, to, lastBoardSec, lastArriveSec, boardBufferSec)
         }
     }
