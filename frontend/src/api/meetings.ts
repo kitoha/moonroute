@@ -54,6 +54,17 @@ export type NewMeeting = {
 
 export type CreatedMeeting = { code: string; ownerToken: string }
 
+export type NewParticipant = {
+  nickname: string
+  home: { label: string; lat: number; lng: number }
+}
+
+export type CreatedParticipant = {
+  participantId: string
+  editToken: string
+  participant: Participant
+}
+
 export function meetingPath(code: string) {
   return `/api/meetings/${encodeURIComponent(code)}`
 }
@@ -64,4 +75,11 @@ export function createMeeting(meeting: NewMeeting) {
 
 export function fetchMeeting(code: string, signal?: AbortSignal) {
   return requestJson<Meeting>(meetingPath(code), { signal })
+}
+
+export function addParticipant(code: string, participant: NewParticipant) {
+  return requestJson<CreatedParticipant>(`${meetingPath(code)}/participants`, {
+    method: 'POST',
+    body: participant,
+  })
 }

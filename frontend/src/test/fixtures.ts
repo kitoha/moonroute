@@ -1,4 +1,4 @@
-import type { Meeting } from '../api/meetings'
+import type { Meeting, Participant } from '../api/meetings'
 import type { Place } from '../api/places'
 
 export const gangnam: Place = {
@@ -29,6 +29,33 @@ export function meetingWith(overrides: Partial<Meeting> = {}): Meeting {
     participantCount: 0,
     calculatedCount: 0,
     participants: [],
+    ...overrides,
+  }
+}
+
+export function participantWith(overrides: Partial<Participant> = {}): Participant {
+  return {
+    id: 'p-minji',
+    nickname: '민지',
+    homeLabel: '정발산역',
+    status: 'DONE',
+    deadlineAt: '2026-12-23T14:12:00Z',
+    arriveAt: '2026-12-23T15:31:00Z',
+    hasEstimate: false,
+    route: {
+      legs: [
+        {
+          type: 'SUBWAY',
+          line: '3호선',
+          from: '교대',
+          to: '정발산',
+          departAt: '2026-12-23T14:20:00Z',
+          arriveAt: '2026-12-23T15:25:00Z',
+        },
+      ],
+      remainingMeters: null,
+    },
+    otherOptions: [],
     ...overrides,
   }
 }
