@@ -94,11 +94,11 @@ class LastTrainPlannerTest {
     }
 
     @Test
-    fun waitsOneHeadwayForBusBeforeTheLastOne() {
+    fun waitsTwoHeadwaysForBusBeforeTrain() {
         val plan = busThenTrainCity(trainAt = "23:00").plan(0.0, 20.0)
 
         assertEquals(sec("22:48"), plan.recommended?.busFromPlace?.departSec)
-        assertEquals(sec("22:23"), plan.recommended?.leaveBySec)
+        assertEquals(sec("22:08"), plan.recommended?.leaveBySec)
     }
 
     @Test
