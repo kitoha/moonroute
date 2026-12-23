@@ -1,9 +1,21 @@
 .DS_Store
+Thumbs.db
 .idea/
+*.iml
 .vscode/
+*.swp
 
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.jks
 
+*.log
+*.dump
+*.sql.gz
+
+.claude/settings.local.json
 /docs/
