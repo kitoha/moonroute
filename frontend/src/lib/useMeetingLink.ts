@@ -1,19 +1,9 @@
 import { useState } from 'react'
 
-type LinkFeedback = { message: string; isFailure: boolean }
-
-const copied: LinkFeedback = { message: '링크를 복사했어요.', isFailure: false }
-const copyFailed: LinkFeedback = {
-  message: '복사하지 못했어요. 주소를 길게 눌러 직접 복사해 주세요.',
-  isFailure: true,
-}
-const shareFailed: LinkFeedback = {
-  message: '공유 창을 열지 못했어요. 링크를 복사해 주세요.',
-  isFailure: true,
-}
+export type MeetingLinkFeedback = { message: string; failedUrl: string | null }
 
 export function useMeetingLink(code: string, meetingTitle: string) {
-  const [feedback, setFeedback] = useState<LinkFeedback | null>(null)
+  const [feedback, setFeedback] = useState<MeetingLinkFeedback | null>(null)
   const url = `${window.location.origin}/m/${code}`
   const canShare = typeof navigator.share === 'function'
 
@@ -21,9 +11,9 @@ export function useMeetingLink(code: string, meetingTitle: string) {
     setFeedback(null)
     try {
       await navigator.clipboard.writeText(url)
-      setFeedback(copied)
+      setFeedback({ message: '링크를 복사했어요.', failedUrl: null })
     } catch {
-      setFeedback(copyFailed)
+      setFeedback({ message: '복사하지 못했어요. 주소를 직접 복사해 주세요.', failedUrl: url })
     }
   }
 
@@ -37,7 +27,7 @@ export function useMeetingLink(code: string, meetingTitle: string) {
       })
     } catch (error) {
       if (!isShareDismissed(error)) {
-        setFeedback(shareFailed)
+        setFeedback({ message: '공유 창을 열지 못했어요. 링크를 복사해 주세요.', failedUrl: url })
       }
     }
   }

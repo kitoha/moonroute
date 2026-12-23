@@ -94,3 +94,11 @@ export function ClockIcon({ className }: IconProps) {
     </StrokeIcon>
   )
 }
+
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M6 9l6 6 6-6" />
+    </StrokeIcon>
+  )
+}

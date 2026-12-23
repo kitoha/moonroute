@@ -1,4 +1,4 @@
-import { requestJson } from './client'
+import { requestJson, requestWithoutContent } from './client'
 
 export type DayType = 'WEEKDAY' | 'SATURDAY' | 'HOLIDAY'
 export type ParticipantStatus = 'DONE' | 'PARTIAL' | 'UNSUPPORTED' | 'NO_ROUTE' | 'FAILED'
@@ -82,4 +82,14 @@ export function addParticipant(code: string, participant: NewParticipant) {
     method: 'POST',
     body: participant,
   })
+}
+
+export type RemovalToken = { kind: 'edit' | 'owner'; value: string }
+
+export function removeParticipant(code: string, participantId: string, token: RemovalToken) {
+  const headerName = token.kind === 'edit' ? 'X-Edit-Token' : 'X-Owner-Token'
+  return requestWithoutContent(
+    `${meetingPath(code)}/participants/${encodeURIComponent(participantId)}`,
+    { method: 'DELETE', headers: { [headerName]: token.value } },
+  )
 }

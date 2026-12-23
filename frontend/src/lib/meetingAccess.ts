@@ -1,3 +1,5 @@
+import type { RemovalToken } from '../api/meetings'
+
 export type ParticipantAccess = { id: string; editToken: string }
 export type MeetingAccess = { ownerToken?: string; participants: ParticipantAccess[] }
 
@@ -26,6 +28,17 @@ export function removeParticipantAccess(code: string, participantId: string) {
     ...access,
     participants: access.participants.filter(({ id }) => id !== participantId),
   })
+}
+
+export function findRemovalToken(
+  { ownerToken, participants }: MeetingAccess,
+  participantId: string,
+): RemovalToken | null {
+  const ownEntry = participants.find(({ id }) => id === participantId)
+  if (ownEntry) {
+    return { kind: 'edit', value: ownEntry.editToken }
+  }
+  return ownerToken ? { kind: 'owner', value: ownerToken } : null
 }
 
 function writeMeetingAccess(code: string, access: MeetingAccess) {
