@@ -35,6 +35,8 @@ class JourneyPlanner(private val network: RailNetwork, private val rules: Planne
     fun stationAt(index: Int): RailStation = network.stations[index]
 
     fun plan(place: GeoPoint, home: GeoPoint): JourneyPlan {
+        if (place.metersTo(home) <= rules.walkableMeters) return JourneyPlan(ParticipantStatus.WALKABLE)
+
         val departures = stationsWithin(rules.walkableMeters, place).map { it.toWalk() }
         val nearHome = stationsWithin(rules.nearbyMeters, home)
         if (departures.isEmpty() || nearHome.isEmpty()) return JourneyPlan(ParticipantStatus.UNSUPPORTED)

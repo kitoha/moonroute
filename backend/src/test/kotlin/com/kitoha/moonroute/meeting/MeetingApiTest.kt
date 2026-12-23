@@ -248,6 +248,23 @@ class MeetingApiTest(
     }
 
     @Test
+    fun leavesWalkableParticipantOutOfEndTime() {
+        val code = create(body())["code"].asString()
+        val meeting = meetings.findByCode(code)!!
+        saveParticipant(meeting, "하늘", ParticipantStatus.WALKABLE, null)
+
+        assertTrue(find(code)["endAt"].isNull)
+
+        saveParticipant(meeting, "민지", ParticipantStatus.DONE, "2026-12-23T14:12:00Z", RouteSummary(listOf(leg), null))
+        val found = find(code)
+
+        assertEquals("2026-12-23T14:12:00Z", found["endAt"].asString())
+        assertEquals(2, found["participantCount"].asInt())
+        assertEquals(1, found["calculatedCount"].asInt())
+        assertEquals("WALKABLE", found["participants"][1]["status"].asString())
+    }
+
+    @Test
     fun findsEmptyMeetingWithoutEndTime() {
         val found = find(create(body())["code"].asString())
 
