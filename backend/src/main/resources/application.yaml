@@ -17,3 +17,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+moonroute:
+  last-train:
+    time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}

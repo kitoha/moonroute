@@ -6,9 +6,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
-private val CALCULATED_STATUSES = setOf(ParticipantStatus.DONE, ParticipantStatus.PARTIAL)
+internal val CALCULATED_STATUSES = setOf(ParticipantStatus.DONE, ParticipantStatus.PARTIAL)
 
 class CreateMeetingResponse(val code: String, val ownerToken: String)
+
+class AddParticipantResponse(val participantId: UUID, val editToken: String, val participant: ParticipantResponse)
 
 class MeetingResponse(
     val code: String,
