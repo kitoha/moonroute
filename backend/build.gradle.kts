@@ -4,6 +4,7 @@ plugins {
     id("org.springframework.boot") version "4.2.1"
     id("io.spring.dependency-management") version "1.1.7"
     kotlin("plugin.jpa") version "2.4.21"
+    id("com.diffplug.spotless") version "8.12.0"
 }
 
 group = "com.kitoha"
@@ -46,6 +47,15 @@ dependencies {
 kotlin {
     compilerOptions {
         freeCompilerArgs.addAll("-Xjsr305=strict", "-Xemit-jvm-type-annotations")
+    }
+}
+
+spotless {
+    kotlin {
+        ktlint("1.8.0")
+    }
+    kotlinGradle {
+        ktlint("1.8.0")
     }
 }
 
