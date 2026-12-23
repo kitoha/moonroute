@@ -1,7 +1,8 @@
 import { requestJson, requestWithoutContent } from './client'
 
 export type DayType = 'WEEKDAY' | 'SATURDAY' | 'HOLIDAY'
-export type ParticipantStatus = 'DONE' | 'PARTIAL' | 'UNSUPPORTED' | 'NO_ROUTE' | 'FAILED'
+export type ParticipantStatus =
+  'DONE' | 'PARTIAL' | 'WALKABLE' | 'UNSUPPORTED' | 'NO_ROUTE' | 'FAILED'
 export type LegType = 'SUBWAY' | 'BUS'
 export type RouteOptionType = 'LAST_RESORT' | 'LATER_BUS' | 'NIGHT_BUS'
 

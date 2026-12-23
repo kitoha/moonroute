@@ -74,6 +74,9 @@ export function ParticipantRow({
           </p>
         )}
         {hasEstimate && <p className="mt-0.5 text-[13px] text-warning">버스 포함 · 오차 있음</p>}
+        {status === 'WALKABLE' && (
+          <p className="mt-0.5 text-[13px] text-ink-soft">걸어서 갈 수 있어요</p>
+        )}
         {failureMessage && <p className="mt-0.5 text-[13px] text-warning">{failureMessage}</p>}
 
         {legs.length > 0 && (

@@ -1,45 +1,63 @@
 import type { Meeting, Participant } from '../api/meetings'
 import { finalStopName, formatDistance } from './routeText'
 
+type EndTime = {
+  endAt: string
+  riderCount: number
+  walkerNicknames: string[]
+}
+
 export type MeetingSummary =
   | { kind: 'NONE_CALCULATED' }
-  | { kind: 'ALL_DONE'; endAt: string; participantCount: number }
-  | { kind: 'ALL_CALCULATED_WITH_PARTIAL'; endAt: string; partialNotes: string[] }
-  | {
+  | { kind: 'ALL_WALKING'; participantCount: number }
+  | ({ kind: 'ALL_DONE' } & EndTime)
+  | ({ kind: 'ALL_CALCULATED_WITH_PARTIAL'; partialNotes: string[] } & EndTime)
+  | ({
       kind: 'SOME_CALCULATED'
-      endAt: string
-      participantCount: number
       calculatedCount: number
       excludedNicknames: string[]
       partialNotes: string[]
-    }
+    } & EndTime)
 
 export function isCalculated({ status }: Participant) {
   return status === 'DONE' || status === 'PARTIAL'
 }
 
+function isWalking({ status }: Participant) {
+  return status === 'WALKABLE'
+}
+
 export function summarizeMeeting({ endAt, participants }: Meeting): MeetingSummary {
-  const calculated = participants.filter(isCalculated)
+  const walkers = participants.filter(isWalking)
+  const riders = participants.filter((participant) => !isWalking(participant))
+  if (walkers.length > 0 && riders.length === 0) {
+    return { kind: 'ALL_WALKING', participantCount: walkers.length }
+  }
+  const calculated = riders.filter(isCalculated)
   if (!endAt || calculated.length === 0) {
     return { kind: 'NONE_CALCULATED' }
   }
-  const partialNotes = participants.filter(({ status }) => status === 'PARTIAL').map(partialNote)
-  if (calculated.length < participants.length) {
+  const endTime = {
+    endAt,
+    riderCount: riders.length,
+    walkerNicknames: walkers.map(({ nickname }) => nickname),
+  }
+  const partialNotes = riders.filter(({ status }) => status === 'PARTIAL').map(partialNote)
+  if (calculated.length < riders.length) {
     return {
       kind: 'SOME_CALCULATED',
-      endAt,
-      participantCount: participants.length,
+      ...endTime,
       calculatedCount: calculated.length,
-      excludedNicknames: participants
+      excludedNicknames: riders
         .filter((participant) => !isCalculated(participant))
         .map(({ nickname }) => nickname),
       partialNotes,
     }
   }
   if (partialNotes.length > 0) {
-    return { kind: 'ALL_CALCULATED_WITH_PARTIAL', endAt, partialNotes }
+    return { kind: 'ALL_CALCULATED_WITH_PARTIAL', ...endTime, partialNotes }
   }
-  return { kind: 'ALL_DONE', endAt, participantCount: participants.length }
+  return { kind: 'ALL_DONE', ...endTime }
 }
 
 function partialNote({ nickname, route }: Participant) {

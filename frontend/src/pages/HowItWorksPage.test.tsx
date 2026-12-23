@@ -12,6 +12,7 @@ test('explains the rules used by the calculation', () => {
     screen.getByRole('heading', { name: '가장 먼저 떠나는 사람 기준이에요' }),
   ).toBeInTheDocument()
   expect(screen.getByText(/가장 빠른 길보다 30분 넘게 더 걸리면/)).toBeInTheDocument()
+  expect(screen.getByText(/직선거리 1.5km 안이면 걸어서 갈 수 있다고 보고/)).toBeInTheDocument()
   expect(screen.getByText('걷는 시간 + 여유 5분')).toBeInTheDocument()
   expect(screen.getByText('걷는 시간 + 여유 2분')).toBeInTheDocument()
   expect(screen.getByText(/출발 전에 지도 앱에서 확인하세요/)).toBeInTheDocument()
