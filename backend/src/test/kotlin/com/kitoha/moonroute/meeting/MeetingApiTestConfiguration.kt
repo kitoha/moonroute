@@ -1,5 +1,8 @@
 package com.kitoha.moonroute.meeting
 
+import com.kitoha.moonroute.lasttrain.LastTrainCalculator
+import com.kitoha.moonroute.lasttrain.LastTrainQuery
+import com.kitoha.moonroute.lasttrain.LastTrainResult
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
@@ -7,6 +10,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 val MEETING_DAY_NOON: Instant = Instant.parse("2026-12-23T03:00:00Z")
@@ -20,6 +24,31 @@ class MeetingApiTestConfiguration {
     @Bean
     @Primary
     fun scriptedLinkCodes() = ScriptedLinkCodes()
+
+    @Bean
+    @Primary
+    fun scriptedLastTrain() = ScriptedLastTrain()
+}
+
+class ScriptedLastTrain : LastTrainCalculator {
+    val queries = CopyOnWriteArrayList<LastTrainQuery>()
+
+    @Volatile
+    var answer: (LastTrainQuery) -> LastTrainResult = { noRoute }
+
+    fun reset() {
+        queries.clear()
+        answer = { noRoute }
+    }
+
+    override fun calculate(query: LastTrainQuery): LastTrainResult {
+        queries.add(query)
+        return answer(query)
+    }
+
+    private companion object {
+        private val noRoute = LastTrainResult(ParticipantStatus.NO_ROUTE, null, null, null, emptyList(), false)
+    }
 }
 
 class AdjustableClock : Clock() {
