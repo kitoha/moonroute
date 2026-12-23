@@ -1,6 +1,11 @@
 package com.kitoha.moonroute.meeting
 
 import com.kitoha.moonroute.TestcontainersConfiguration
+import com.kitoha.moonroute.lasttrain.LegType
+import com.kitoha.moonroute.lasttrain.RouteLeg
+import com.kitoha.moonroute.lasttrain.RouteOption
+import com.kitoha.moonroute.lasttrain.RouteOptionType
+import com.kitoha.moonroute.lasttrain.RouteSummary
 import jakarta.persistence.EntityManager
 import org.hibernate.Hibernate
 import org.hibernate.SessionFactory
@@ -96,9 +101,51 @@ class MeetingPersistenceTest(
     }
 
     @Test
+    fun restoresSavedRoutes() {
+        val route = RouteSummary(listOf(leg), remainingMeters = 1200)
+        val option =
+            RouteOption(
+                type = RouteOptionType.NIGHT_BUS,
+                deadlineAt = Instant.parse("2026-12-23T16:00:00Z"),
+                arriveAt = Instant.parse("2026-12-23T17:00:00Z"),
+                legs = listOf(leg.copy(type = LegType.BUS, line = "N37")),
+            )
+        val meeting = meetings.save(meeting("k3x9q2ab"))
+        participants.save(
+            participant(
+                meeting,
+                "민지",
+                "2026-12-23T14:12:00Z",
+                ParticipantStatus.PARTIAL,
+                route,
+                listOf(option),
+            ),
+        )
+        flushAndClear()
+
+        val found = participants.findAllByMeetingIdOrderByDeadlineAtAscCreatedAtAsc(meeting.id!!).single()
+
+        assertEquals(route, found.routeSummary)
+        assertEquals(listOf(option), found.otherOptions)
+        val departAt =
+            jdbc
+                .sql("select route_summary -> 'legs' -> 0 ->> 'departAt' from participant")
+                .query(String::class.java)
+                .single()
+        assertEquals("2026-12-23T14:20:00Z", departAt)
+    }
+
+    @Test
     fun allowsClearingPersonalData() {
         val meeting = meetings.save(meeting("k3x9q2ab"))
-        participants.save(participant(meeting, "민지", "2026-12-23T14:12:00Z"))
+        participants.save(
+            participant(
+                meeting,
+                "민지",
+                "2026-12-23T14:12:00Z",
+                routeSummary = RouteSummary(listOf(leg), remainingMeters = null),
+            ),
+        )
         flushAndClear()
 
         jdbc.sql("update meeting set title = null, owner_token_hash = null").update()
@@ -115,6 +162,8 @@ class MeetingPersistenceTest(
         assertNull(meetings.findByCode("k3x9q2ab")?.title)
         assertNull(cleared.nickname)
         assertNull(cleared.homeLabel)
+        assertNull(cleared.routeSummary)
+        assertNull(cleared.otherOptions)
         assertEquals(Instant.parse("2026-12-23T14:12:00Z"), cleared.deadlineAt)
     }
 
@@ -128,6 +177,16 @@ class MeetingPersistenceTest(
 
         assertEquals(1, indexDefinitions.count { it?.endsWith("(meeting_id)") == true })
     }
+
+    private val leg =
+        RouteLeg(
+            type = LegType.SUBWAY,
+            line = "3호선",
+            from = "교대",
+            to = "정발산",
+            departAt = Instant.parse("2026-12-23T14:20:00Z"),
+            arriveAt = Instant.parse("2026-12-23T15:25:00Z"),
+        )
 
     private fun meeting(code: String) = Meeting(
         code = code,
@@ -145,6 +204,8 @@ class MeetingPersistenceTest(
         nickname: String,
         deadlineAt: String?,
         status: ParticipantStatus = ParticipantStatus.DONE,
+        routeSummary: RouteSummary? = null,
+        otherOptions: List<RouteOption>? = emptyList(),
     ) = Participant(
         meeting = meeting,
         nickname = nickname,
@@ -154,6 +215,8 @@ class MeetingPersistenceTest(
         deadlineAt = deadlineAt?.let(Instant::parse),
         arriveAt = null,
         hasEstimate = false,
+        routeSummary = routeSummary,
+        otherOptions = otherOptions,
     )
 
     private fun flushAndClear() {
