@@ -67,6 +67,19 @@ class BusRouteStopsTest {
     }
 
     @ParameterizedTest
+    @CsvSource("20261224033000, 12600, 13200", "20261225033000, 99000, 99600")
+    fun keepsDawnOnlyRouteOutOfNextNight(routeLast: String, expectedFirst: Int, expectedNext: Int) {
+        val list =
+            """{"msgHeader":{"headerCd":"0"},"msgBody":{"itemList":[{"busRouteId":"100000024","busRouteNm":"새벽A160",
+            "routeType":"3","firstBusTm":"20261224033000","lastBusTm":"$routeLast"}]}}"""
+        val route = ListedBusRoute.seoulRoutesIn(responseOf(list)).single()
+
+        val stops = assertIs<BusRouteStops.Usable>(BusRouteStops.read(route, responseOf(body(":", "03:40")))).stops
+
+        assertEquals(listOf<Int?>(expectedFirst, expectedNext), stops.map { it.lastDepartureSec })
+    }
+
+    @ParameterizedTest
     @CsvSource("20261223223000, 23:00, 81000", "20261224001000, 23:00,", "'', 23:00,", "2230, 23:00,")
     fun leavesFirstTimeEmptyWhenRouteTimeDoesNotFit(routeLast: String, next: String, expected: Int?) {
         val route = routes.getValue("2016").copy(lastDepartureFromOrigin = routeLast)
