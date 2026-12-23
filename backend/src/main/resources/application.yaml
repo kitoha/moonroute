@@ -20,3 +20,10 @@ spring:
 moonroute:
   last-train:
     time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
+  admin-token: ${ADMIN_TOKEN:}
+  bus-data:
+    base-url: ${BUS_API_BASE_URL:http://ws.bus.go.kr}
+    service-key: ${DATA_GO_KR_KEY:}
+    connect-timeout: 3s
+    read-timeout: 10s
+    retry-delay: 500ms
