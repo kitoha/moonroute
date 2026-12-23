@@ -62,7 +62,7 @@ moonroute는 각자 집 근처 역이나 동네를 입력하면 **모두가 막�
 | 백엔드 | Kotlin 2.4, Java 25, Spring Boot 4.2, JPA, Flyway |
 | 프론트엔드 | React 19, TypeScript 7, Vite 8, TanStack Query, Tailwind CSS 4, Motion |
 | 데이터베이스 | PostgreSQL 17 |
-| 테스트·검사 | JUnit 5, Testcontainers, Vitest, Testing Library, Biome |
+| 테스트·검사 | JUnit 5, Testcontainers, Vitest, Testing Library, Spotless, Biome, GitHub Actions |
 
 ```
 moonroute/
