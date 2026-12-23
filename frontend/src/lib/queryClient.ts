@@ -1,7 +1,12 @@
 import { QueryClient } from '@tanstack/react-query'
 
-export function createQueryClient() {
+type QueryClientOptions = { retryDelay?: number }
+
+export function createQueryClient({ retryDelay = 1000 }: QueryClientOptions = {}) {
   return new QueryClient({
-    defaultOptions: { queries: { retry: 1 } },
+    defaultOptions: {
+      queries: { retry: 1, retryDelay, networkMode: 'always' },
+      mutations: { networkMode: 'always' },
+    },
   })
 }
