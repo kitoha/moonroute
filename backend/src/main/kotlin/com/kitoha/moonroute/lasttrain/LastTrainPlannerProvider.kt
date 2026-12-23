@@ -7,19 +7,21 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 @Component
-class JourneyPlannerProvider(private val networks: RailNetworkRepository) {
+class LastTrainPlannerProvider(private val networks: RailNetworkRepository, private val buses: BusRouteRepository) {
     private data class PlannerKey(val versionIds: List<Long>, val dayType: DayType)
 
     private val lock = ReentrantLock()
     private val planners =
-        object : LinkedHashMap<PlannerKey, JourneyPlanner>(MAX_CACHED_PLANNERS, 0.75f, true) {
-            override fun removeEldestEntry(eldest: Map.Entry<PlannerKey, JourneyPlanner>) = size > MAX_CACHED_PLANNERS
+        object : LinkedHashMap<PlannerKey, LastTrainPlanner>(MAX_CACHED_PLANNERS, 0.75f, true) {
+            override fun removeEldestEntry(eldest: Map.Entry<PlannerKey, LastTrainPlanner>) = size > MAX_CACHED_PLANNERS
         }
 
-    fun plannerFor(date: LocalDate, dayType: DayType): JourneyPlanner {
+    fun plannerFor(date: LocalDate, dayType: DayType): LastTrainPlanner {
         val key = PlannerKey(networks.versionIdsOn(date), dayType)
         return lock.withLock {
-            planners.getOrPut(key) { JourneyPlanner(networks.load(key.versionIds, dayType)) }
+            planners.getOrPut(key) {
+                LastTrainPlanner(networks.load(key.versionIds, dayType), buses.load(key.versionIds, dayType))
+            }
         }
     }
 
