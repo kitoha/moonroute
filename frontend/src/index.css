@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --color-night: #0f1428;
+  --color-night-soft: #1b2242;
+  --color-moon: #ffd66b;
+  --animate-rise: rise 280ms ease-out both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+
+@layer base {
+  body {
+    background-color: var(--color-night);
+    color: white;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}

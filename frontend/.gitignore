@@ -1,0 +1,10 @@
+node_modules
+dist
+*.local
+*.log
+coverage
+.vercel
+
+.env
+.env.*
+!.env.example
