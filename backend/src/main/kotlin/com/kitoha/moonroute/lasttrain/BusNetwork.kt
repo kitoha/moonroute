@@ -12,7 +12,7 @@ data class BusCall(val seq: Int, val stop: BusStopPlace, val lastDepartSec: Int?
 
 class BusSection(val fromStopId: Long, val toStopId: Long, private val travelSecByHour: Map<Int, Int>) {
     fun connects(from: Long?, to: Long?): Boolean =
-        travelSecByHour.isNotEmpty() && (from == null || from == fromStopId) && (to == null || to == toStopId)
+        (from == null || from == fromStopId) && (to == null || to == toStopId)
 
     fun travelSecAround(hour: Int): Int =
         travelSecByHour.getValue(travelSecByHour.keys.minWith(compareBy({ abs(it - hour) }, { it })))
@@ -22,12 +22,17 @@ class BusRoute private constructor(
     val name: String,
     val headwaySec: Int?,
     val calls: List<BusCall>,
-    private val sections: List<BusSection>,
+    private val sections: List<BusSection?>,
 ) {
     private val firstSeq = calls.first().seq
     private val travelFromStart = Array(LAST_BUS_HOUR - FIRST_BUS_HOUR + 1) { index ->
-        sections.runningFold(0) { sec, section -> sec + section.travelSecAround(FIRST_BUS_HOUR + index) }.toIntArray()
+        sections.runningFold(0) { sec, section ->
+            sec + (section?.travelSecAround(FIRST_BUS_HOUR + index) ?: 0)
+        }.toIntArray()
     }
+
+    private val unknownSectionsBefore =
+        sections.runningFold(0) { count, section -> if (section == null) count + 1 else count }.toIntArray()
 
     fun travelSec(from: BusCall, to: BusCall, departSec: Int): Int {
         val travel = travelFromStart[(departSec / 3_600).coerceIn(FIRST_BUS_HOUR, LAST_BUS_HOUR) - FIRST_BUS_HOUR]
@@ -35,12 +40,15 @@ class BusRoute private constructor(
     }
 
     fun lastBoardSec(from: BusCall, to: BusCall): Int? {
-        if (from.seq >= to.seq) return null
+        if (from.seq >= to.seq || crossesUnknownSection(from, to)) return null
         val leavesOrigin = from.lastDepartSec ?: return null
         val leavesTarget = to.lastDepartSec ?: return null
         return minOf(leavesOrigin, leavesTarget - travelSec(from, to, leavesOrigin))
             .takeIf { it >= FIRST_BUS_HOUR * 3_600 }
     }
+
+    private fun crossesUnknownSection(from: BusCall, to: BusCall) =
+        unknownSectionsBefore[from.seq - firstSeq] != unknownSectionsBefore[to.seq - firstSeq]
 
     companion object {
         fun orNull(
@@ -52,8 +60,11 @@ class BusRoute private constructor(
             if (calls.size < 2) return null
             val stopIdBySeq = calls.associate { it.seq to it.stop.id }
             val sections = (calls.first().seq until calls.last().seq).map { seq ->
-                sectionsBySeq[seq]?.takeIf { it.connects(stopIdBySeq[seq], stopIdBySeq[seq + 1]) } ?: return null
+                sectionsBySeq[seq]?.also {
+                    if (!it.connects(stopIdBySeq[seq], stopIdBySeq[seq + 1])) return null
+                }
             }
+            if (sections.all { it == null }) return null
             return BusRoute(name, headwaySec, calls, sections)
         }
     }

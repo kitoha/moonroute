@@ -236,14 +236,29 @@ class LastTrainPlannerTest {
     }
 
     @Test
-    fun dropsRouteWithUnknownOrMismatchedSection() {
+    fun neverRidesAcrossSectionWithoutTravelTime() {
+        val calls = listOf(
+            call(1, 0.0, "23:00"),
+            call(2, 5.0, "23:10"),
+            call(3, 10.0, "23:20"),
+            call(4, 15.0, "23:30"),
+        )
+        val sections = listOf(1, 3).associateWith { BusSection(it.toLong(), it + 1L, mapOf(23 to 600)) }
+        val route = assertNotNull(BusRoute.orNull("146", 600, calls, sections))
+
+        assertEquals(sec("23:00"), route.lastBoardSec(calls[0], calls[1]))
+        assertNull(route.lastBoardSec(calls[1], calls[2]))
+        assertNull(route.lastBoardSec(calls[0], calls[3]))
+        assertEquals(sec("23:20"), route.lastBoardSec(calls[2], calls[3]))
+    }
+
+    @Test
+    fun dropsRouteWhoseSectionsAreMissingOrBelongToOtherStops() {
         val calls = listOf(call(1, 0.0, "23:00"), call(2, 5.0, "23:10"), call(3, 10.0, "23:20"))
         val first = BusSection(1, 2, mapOf(23 to 600))
 
-        assertNull(BusRoute.orNull("146", 600, calls, mapOf(1 to first)))
-        assertNull(BusRoute.orNull("146", 600, calls, mapOf(1 to first, 2 to BusSection(2, 3, emptyMap()))))
+        assertNull(BusRoute.orNull("146", 600, calls, emptyMap()))
         assertNull(BusRoute.orNull("146", 600, calls, mapOf(1 to first, 2 to BusSection(2, 9, mapOf(23 to 600)))))
-        assertNotNull(BusRoute.orNull("146", 600, calls, mapOf(1 to first, 2 to BusSection(2, 3, mapOf(23 to 600)))))
     }
 
     @Test
