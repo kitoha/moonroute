@@ -4,9 +4,9 @@ import com.kitoha.moonroute.meeting.ParticipantStatus
 import com.kitoha.moonroute.timetable.metersBetween
 import kotlin.math.roundToInt
 
-data class Journey(val leaveBySec: Int, val boarding: Boarding) {
-    val homeSec: Int get() = boarding.homeSec
-    val durationSec: Int get() = homeSec - leaveBySec
+data class Journey(override val leaveBySec: Int, val boarding: Boarding) : Itinerary {
+    override val homeSec: Int get() = boarding.homeSec
+    override val rideCount: Int get() = boarding.rideCount
 }
 
 data class JourneyPlan(
@@ -25,20 +25,30 @@ data class PlannerRules(
     val transferBufferSec: Int = 2 * 60,
     val extraDurationSec: Int = 30 * 60,
     val earliestDepartSec: Int = 20 * 3_600,
-)
+    val busWalkableMeters: Double = 500.0,
+    val busBoardBufferSec: Int = 10 * 60,
+) {
+    fun walkSec(meters: Double): Int = (meters * detourFactor / walkingMetersPerSecond).roundToInt()
+}
+
+data class NearbyStation(val index: Int, val meters: Double) {
+    val roundedMeters: Int get() = (meters / 100).roundToInt() * 100
+}
 
 class JourneyPlanner(private val network: RailNetwork, private val rules: PlannerRules = PlannerRules()) {
-    private data class NearbyStation(val index: Int, val meters: Double)
-
     private val search = BackwardSearch(network, rules.transferBufferSec, rules.earliestDepartSec)
 
     fun stationAt(index: Int): RailStation = network.stations[index]
 
+    fun walksAround(point: GeoPoint): List<Walk> = stationsWithin(rules.walkableMeters, point).map { it.toWalk() }
+
+    fun stationsNearHome(home: GeoPoint): List<NearbyStation> = stationsWithin(rules.nearbyMeters, home)
+
     fun plan(place: GeoPoint, home: GeoPoint): JourneyPlan {
         if (place.metersTo(home) <= rules.walkableMeters) return JourneyPlan(ParticipantStatus.WALKABLE)
 
-        val departures = stationsWithin(rules.walkableMeters, place).map { it.toWalk() }
-        val nearHome = stationsWithin(rules.nearbyMeters, home)
+        val departures = walksAround(place)
+        val nearHome = stationsNearHome(home)
         if (departures.isEmpty() || nearHome.isEmpty()) return JourneyPlan(ParticipantStatus.UNSUPPORTED)
 
         val walkable = nearHome.filter { it.meters <= rules.walkableMeters }
@@ -51,7 +61,7 @@ class JourneyPlanner(private val network: RailNetwork, private val rules: Planne
     private fun partialPlan(departures: List<Walk>, target: NearbyStation): JourneyPlan? {
         val journeys = journeys(departures, listOf(Walk(target.index, 0)))
         if (journeys.isEmpty()) return null
-        return choose(ParticipantStatus.PARTIAL, journeys, roundedToHundred(target.meters))
+        return choose(ParticipantStatus.PARTIAL, journeys, target.roundedMeters)
     }
 
     private fun journeys(departures: List<Walk>, homeWalks: List<Walk>): List<Journey> {
@@ -63,13 +73,11 @@ class JourneyPlanner(private val network: RailNetwork, private val rules: Planne
     }
 
     private fun choose(status: ParticipantStatus, journeys: List<Journey>, remainingMeters: Int?): JourneyPlan {
-        val acceptableSec = journeys.minOf { it.durationSec } + rules.extraDurationSec
-        val recommended = journeys.filter { it.durationSec <= acceptableSec }.maxWith(latestThenFastest)
-        val latest = journeys.maxWith(latestThenFastest)
+        val (recommended, lastResort) = journeys.chooseWithin(rules.extraDurationSec)
         return JourneyPlan(
             status = status,
             recommended = recommended,
-            lastResort = latest.takeIf { it.leaveBySec > recommended.leaveBySec },
+            lastResort = lastResort,
             remainingMeters = remainingMeters,
         )
     }
@@ -79,17 +87,7 @@ class JourneyPlanner(private val network: RailNetwork, private val rules: Planne
         .filter { network.stations[it.index].supported && it.meters <= meters }
         .sortedBy { it.meters }
 
-    private fun NearbyStation.toWalk() =
-        Walk(index, (meters * rules.detourFactor / rules.walkingMetersPerSecond).roundToInt())
+    private fun NearbyStation.toWalk() = Walk(index, rules.walkSec(meters))
 
     private fun GeoPoint.metersTo(other: GeoPoint) = metersBetween(lat, lng, other.lat, other.lng)
-
-    private fun roundedToHundred(meters: Double): Int = (meters / 100).roundToInt() * 100
-
-    private companion object {
-        val latestThenFastest =
-            compareBy<Journey> {
-                it.leaveBySec
-            }.thenDescending(compareBy(Boarding.arrivalThenFewestTrains) { it.boarding })
-    }
 }
