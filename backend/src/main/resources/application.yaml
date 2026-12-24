@@ -10,7 +10,13 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/moonroute}
     username: ${DB_USERNAME:moonroute}
     password: ${DB_PASSWORD:moonroute}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+moonroute:
+  last-train:
+    time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
