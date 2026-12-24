@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
 import { fetchMeeting } from '../api/meetings'
 
-const refreshIntervalMilliseconds = 10_000
+const refreshIntervalMilliseconds = 60_000
 
 export function meetingQueryKey(code: string) {
   return ['meeting', code]

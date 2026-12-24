@@ -95,6 +95,14 @@ export function ClockIcon({ className }: IconProps) {
   )
 }
 
+export function RefreshIcon({ className }: IconProps) {
+  return (
+    <StrokeIcon className={className}>
+      <path d="M20 11a8 8 0 1 0-2.3 6.7M20 5v6h-6" />
+    </StrokeIcon>
+  )
+}
+
 export function ChevronDownIcon({ className }: IconProps) {
   return (
     <StrokeIcon className={className}>
