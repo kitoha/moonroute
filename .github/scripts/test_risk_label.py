@@ -10,6 +10,10 @@ def changed(filename, status="modified", previous=None):
     return file | {"previous_filename": previous} if previous else file
 
 
+def names_of(assessment):
+    return [reason.name for reason in assessment.reasons]
+
+
 class RiskLabelTest(unittest.TestCase):
     def test_high_risk_paths(self):
         expected_reasons = {
@@ -25,13 +29,11 @@ class RiskLabelTest(unittest.TestCase):
         for path, reason in expected_reasons.items():
             with self.subTest(path):
                 assessment = assess([changed("README.md"), changed(path)])
-                self.assertEqual((HIGH, [reason]), (assessment.level, assessment.reasons))
+                self.assertEqual((HIGH, [reason]), (assessment.level, names_of(assessment)))
 
-    def test_lists_most_important_reason_and_file_first(self):
+    def test_lists_most_important_reason_first(self):
         calculation, migration = BACKEND + "lasttrain/BusRide.kt", "backend/src/main/resources/db/migration/V7__x.sql"
-        assessment = assess([changed(calculation), changed(migration)])
-        self.assertEqual(["DB 구조", "막차 계산"], assessment.reasons)
-        self.assertEqual([migration, calculation], assessment.files)
+        self.assertEqual(["DB 구조", "막차 계산"], names_of(assess([changed(calculation), changed(migration)])))
 
     def test_screens_search_and_unknown_files_are_medium(self):
         for path in ("frontend/src/pages/ResultPage.tsx", BACKEND + "place/PlaceSearch.kt", "unknown.txt"):
@@ -57,11 +59,17 @@ class RiskLabelTest(unittest.TestCase):
     def test_no_files_is_not_low(self):
         self.assertEqual(MEDIUM, assess([]).level)
 
-    def test_comment_limits_listed_files(self):
-        text = comment_for(assess([changed(f"{BACKEND}lasttrain/F{index}.kt") for index in range(7)]))
-        self.assertIn("🔴 위험도 높음", text)
-        self.assertEqual(5, text.count("- `"))
-        self.assertTrue(text.endswith("- 외 2개"))
+    def test_comment_explains_problem_with_largest_files(self):
+        files = [changed(f"{BACKEND}lasttrain/F{size}.kt") | {"changes": size} for size in range(5)]
+        self.assertEqual(
+            "<!-- risk-label -->\n**🔴 위험도 높음**\n\n"
+            "- **막차 계산**: 시각이 틀리면 막차를 놓칠 수 있음 (`F4.kt`, `F3.kt` 외 3개)",
+            comment_for(assess(files)),
+        )
+
+    def test_low_risk_comment_has_reason_without_files(self):
+        text = comment_for(assess([changed("README.md")]))
+        self.assertTrue(text.endswith("- **문서, 테스트, 안내 화면**: 막차 계산과 저장된 정보에 영향 없음"))
 
 
 if __name__ == "__main__":
