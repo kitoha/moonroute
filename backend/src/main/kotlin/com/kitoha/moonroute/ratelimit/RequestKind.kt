@@ -11,7 +11,7 @@ enum class RequestKind(val perMinute: Int) {
         fun of(method: String, pathPattern: String?): RequestKind = when (method to pathPattern) {
             "POST" to "/api/meetings" -> CREATE_MEETING
             "POST" to "/api/meetings/{code}/participants" -> ADD_PARTICIPANT
-            "GET" to "/api/places/search" -> SEARCH_PLACE
+            "POST" to "/api/places/search" -> SEARCH_PLACE
             else -> OTHER
         }
     }
