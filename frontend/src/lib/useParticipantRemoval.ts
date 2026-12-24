@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { ApiError } from '../api/client'
+import { ApiError, isTooManyRequests } from '../api/client'
 import { type Participant, type RemovalToken, removeParticipant } from '../api/meetings'
+import { tooManyRequestsMessage } from './failureMessages'
 import { removeParticipantAccess } from './meetingAccess'
 import { isMeetingGone, meetingQueryKey } from './useMeeting'
 
@@ -61,6 +62,9 @@ function isAlreadyRemoved(error: unknown) {
 }
 
 function removalFailureMessage(error: Error) {
+  if (isTooManyRequests(error)) {
+    return tooManyRequestsMessage
+  }
   return error instanceof ApiError && error.status === 403
     ? '이 사람을 삭제할 권한이 없어요.'
     : '삭제하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'

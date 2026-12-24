@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type SubmitEvent, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, isTooManyRequests } from '../api/client'
 import { addParticipant, type Meeting, type NewParticipant } from '../api/meetings'
 import type { Place } from '../api/places'
 import { Avatar } from '../components/Avatar'
@@ -11,6 +11,7 @@ import { LockIcon, MoonIcon } from '../components/icons'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { MeetingLoadFailure } from '../components/MeetingLoadFailure'
 import { PlaceCombobox } from '../components/PlaceCombobox'
+import { tooManyRequestsMessage } from '../lib/failureMessages'
 import { formatLongDate } from '../lib/koreanTime'
 import { saveParticipantAccess } from '../lib/meetingAccess'
 import { viewsWithoutHomeState } from '../lib/resultEntry'
@@ -194,6 +195,9 @@ function MeetingSummary({ meeting }: { meeting: Meeting }) {
 }
 
 function joinFailureMessage(error: Error) {
+  if (isTooManyRequests(error)) {
+    return tooManyRequestsMessage
+  }
   if (error instanceof ApiError && error.status === 409) {
     return '30명이 모두 차서 더 입력할 수 없어요.'
   }
