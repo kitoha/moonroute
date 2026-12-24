@@ -14,7 +14,7 @@ afterEach(() => {
 })
 
 const searchHandler = {
-  'GET /api/places/search': () => Response.json({ places: [gangnam] }),
+  'POST /api/places/search': () => Response.json({ places: [gangnam] }),
 }
 
 async function fillTitleAndPlace() {
@@ -38,7 +38,7 @@ test('creates a meeting for today in Korea and opens the share screen', async ()
   await submit()
   expect(await screen.findByRole('heading', { name: '모임이 만들어졌어요.' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/m/k3x9q2ab/share')
-  expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+  expect(requests.find(({ url }) => url.pathname === '/api/meetings')?.body).toEqual({
     title: '강남역 송년회',
     place: { name: '강남역', lat: 37.4979, lng: 127.0276 },
     meetDate: '2026-12-24',
@@ -58,7 +58,7 @@ test('requires a place chosen from the list', async () => {
   await submit()
   expect(placeInput).toHaveFocus()
   expect(placeInput).toHaveAccessibleDescription('검색한 뒤 목록에서 장소를 골라 주세요')
-  expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(0)
+  expect(requests.filter(({ url }) => url.pathname === '/api/meetings')).toHaveLength(0)
 })
 
 test('requires a title', async () => {

@@ -9,8 +9,9 @@ export type Place = {
 }
 
 export async function searchPlaces(keyword: string, signal?: AbortSignal): Promise<Place[]> {
-  const parameters = new URLSearchParams({ q: keyword })
-  const { places } = await requestJson<{ places: Place[] }>(`/api/places/search?${parameters}`, {
+  const { places } = await requestJson<{ places: Place[] }>('/api/places/search', {
+    method: 'POST',
+    body: { query: keyword },
     signal,
   })
   return places

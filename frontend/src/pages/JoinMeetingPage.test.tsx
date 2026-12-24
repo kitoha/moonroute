@@ -12,7 +12,7 @@ const minji = participantWith()
 const handlers = {
   [meetingUrl]: () =>
     Response.json(meetingWith({ participantCount: 1, calculatedCount: 1, participants: [minji] })),
-  'GET /api/places/search': () => Response.json({ places: [gangnam] }),
+  'POST /api/places/search': () => Response.json({ places: [gangnam] }),
 }
 
 async function fillAndSubmit() {
@@ -62,7 +62,7 @@ test('saves the edit token and moves to the result after calculating', async () 
     ),
   )
   await waitFor(() => expect(router.state.location.pathname).toBe('/m/k3x9q2ab'))
-  expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+  expect(requests.find(({ url }) => url.pathname.endsWith('/participants'))?.body).toEqual({
     nickname: '지훈',
     home: { label: '강남역', lat: 37.4979, lng: 127.0276 },
   })
@@ -85,7 +85,7 @@ test('requires a name and a station chosen from the list', async () => {
   await userEvent.click(submitButton)
   expect(screen.getByRole('combobox')).toHaveFocus()
   expect(screen.getByText('검색한 뒤 목록에서 골라 주세요')).toBeInTheDocument()
-  expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(0)
+  expect(requests.filter(({ url }) => url.pathname.endsWith('/participants'))).toHaveLength(0)
 })
 
 test.each([
