@@ -21,6 +21,9 @@ moonroute:
   last-train:
     time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
   admin-token: ${ADMIN_TOKEN:}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    trusted-proxy-count: ${TRUSTED_PROXY_COUNT:0}
   bus-data:
     base-url: ${BUS_API_BASE_URL:http://ws.bus.go.kr}
     service-key: ${DATA_GO_KR_KEY:}
