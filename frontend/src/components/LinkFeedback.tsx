@@ -1,12 +1,14 @@
-type LinkFeedbackProps = { feedback: { message: string; isFailure: boolean } | null }
+import type { MeetingLinkFeedback } from '../lib/useMeetingLink'
 
-export function LinkFeedback({ feedback }: LinkFeedbackProps) {
+export function LinkFeedback({ feedback }: { feedback: MeetingLinkFeedback | null }) {
   return (
-    <p
-      role="status"
-      className={`min-h-5 text-center text-sm ${feedback?.isFailure ? 'text-warning' : 'text-ink-soft'}`}
-    >
-      {feedback?.message}
-    </p>
+    <div role="status" className="min-h-5 text-center text-sm">
+      {feedback && (
+        <p className={feedback.failedUrl ? 'text-warning' : 'text-ink-soft'}>{feedback.message}</p>
+      )}
+      {feedback?.failedUrl && (
+        <p className="mt-1 select-all break-all text-ink-soft">{feedback.failedUrl}</p>
+      )}
+    </div>
   )
 }

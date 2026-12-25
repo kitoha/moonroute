@@ -2,15 +2,21 @@ import { useQuery } from '@tanstack/react-query'
 import { ApiError } from '../api/client'
 import { fetchMeeting } from '../api/meetings'
 
+const refreshIntervalMilliseconds = 10_000
+
 export function meetingQueryKey(code: string) {
   return ['meeting', code]
 }
 
-export function useMeeting(code: string) {
+type UseMeetingOptions = { refreshes?: boolean }
+
+export function useMeeting(code: string, { refreshes = false }: UseMeetingOptions = {}) {
   return useQuery({
     queryKey: meetingQueryKey(code),
     queryFn: ({ signal }) => fetchMeeting(code, signal),
     retry: (failureCount, error) => failureCount < 1 && !isClientError(error),
+    refetchInterval: ({ state }) =>
+      refreshes && !isMeetingGone(state.error) ? refreshIntervalMilliseconds : false,
   })
 }
 
