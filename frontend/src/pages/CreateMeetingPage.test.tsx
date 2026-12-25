@@ -111,3 +111,23 @@ test('keeps the input and allows another try when the connection fails', async (
   expect(screen.getByRole('combobox', { name: '모임 장소' })).toHaveValue('강남역')
   expect(screen.getByRole('button', { name: '링크 만들기' })).toBeEnabled()
 })
+
+test.each([
+  {
+    name: 'no more meetings can be made today',
+    code: 'DAILY_MEETING_LIMIT',
+    message: '오늘 만들 수 있는 모임이 다 찼어요. 내일 다시 만들어 주세요.',
+  },
+  {
+    name: 'there are too many requests',
+    code: 'TOO_MANY_REQUESTS',
+    message: '요청이 너무 많아요. 1분 뒤에 다시 시도해 주세요.',
+  },
+])('tells when to try again when $name', async ({ code, message }) => {
+  stubApi({ ...searchHandler, 'POST /api/meetings': () => problem(429, code) })
+  renderApp('/new')
+  await fillTitleAndPlace()
+  await submit()
+  expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  expect(screen.getByRole('textbox', { name: '모임 이름' })).toHaveValue(' 강남역 송년회 ')
+})

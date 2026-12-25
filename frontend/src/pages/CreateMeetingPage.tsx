@@ -9,7 +9,7 @@ import { DateField } from '../components/DateField'
 import { TextField } from '../components/FormField'
 import { BackIcon } from '../components/icons'
 import { PlaceCombobox } from '../components/PlaceCombobox'
-import { tooManyRequestsMessage } from '../lib/failureMessages'
+import { dailyMeetingLimitMessage, tooManyRequestsMessage } from '../lib/failureMessages'
 import { addDays, addOneYear, koreanToday } from '../lib/koreanTime'
 import { saveOwnerToken } from '../lib/meetingAccess'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -127,6 +127,9 @@ export function CreateMeetingPage() {
 }
 
 function creationFailureMessage(error: Error) {
+  if (error instanceof ApiError && error.code === 'DAILY_MEETING_LIMIT') {
+    return dailyMeetingLimitMessage
+  }
   if (isTooManyRequests(error)) {
     return tooManyRequestsMessage
   }

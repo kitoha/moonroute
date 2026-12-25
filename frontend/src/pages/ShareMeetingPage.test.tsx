@@ -99,7 +99,7 @@ describe('when the meeting cannot be shown', () => {
     expect(screen.getByRole('link', { name: '새 모임 만들기' })).toHaveAttribute('href', '/new')
   })
 
-  test('tells that the meeting does not exist', async () => {
+  test('tells that a missing meeting may have been erased', async () => {
     const requests = stubApi({
       'GET /api/meetings/k3x9q2ab': () => problem(404, 'MEETING_NOT_FOUND'),
     })
@@ -107,6 +107,7 @@ describe('when the meeting cannot be shown', () => {
     expect(
       await screen.findByRole('heading', { name: '모임을 찾을 수 없어요' }),
     ).toBeInTheDocument()
+    expect(screen.getByText(/이틀 뒤가 지난 모임은 지워져요/)).toBeInTheDocument()
     expect(requests).toHaveLength(1)
   })
 
