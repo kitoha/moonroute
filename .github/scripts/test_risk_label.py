@@ -1,6 +1,6 @@
 import unittest
 
-from risk_label import HIGH, LOW, MEDIUM, assess, comment_for
+from risk_label import COMMENT_MARKER, HIGH, LOW, MEDIUM, assess, comment_for, own_comment
 
 BACKEND = "backend/src/main/kotlin/com/kitoha/moonroute/"
 
@@ -66,6 +66,13 @@ class RiskLabelTest(unittest.TestCase):
             "- **막차 계산**: 시각이 틀리면 막차를 놓칠 수 있음 (`F4.kt`, `F3.kt` 외 3개)",
             comment_for(assess(files)),
         )
+
+    def test_ignores_marked_comment_written_by_someone_else(self):
+        copied = {"id": 1, "user": {"login": "someone"}, "body": f"{COMMENT_MARKER} low"}
+        own = {"id": 2, "user": {"login": "github-actions[bot]"}, "body": f"{COMMENT_MARKER} high"}
+
+        self.assertIsNone(own_comment([copied]))
+        self.assertEqual(own, own_comment([copied, own]))
 
     def test_low_risk_comment_has_reason_without_files(self):
         text = comment_for(assess([changed("README.md")]))
