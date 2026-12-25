@@ -26,7 +26,7 @@ data class PlannerRules(
     val extraDurationSec: Int = 30 * 60,
     val earliestDepartSec: Int = 20 * 3_600,
     val busWalkableMeters: Double = 500.0,
-    val busBoardBufferSec: Int = 10 * 60,
+    val busBoardBufferSec: Int = 15 * 60,
 ) {
     fun walkSec(meters: Double): Int = (meters * detourFactor / walkingMetersPerSecond).roundToInt()
 }

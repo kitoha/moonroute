@@ -22,7 +22,7 @@ const unsupportedLines = ['경의중앙선', '인천 2호선', '에버라인', '
 const buffers = [
   { name: '모임 장소에서 역까지', detail: '걷는 시간 + 여유 5분' },
   { name: '갈아탈 때', detail: '걷는 시간 + 여유 2분' },
-  { name: '버스를 탈 때', detail: '걷는 시간 + 여유 10분' },
+  { name: '버스를 탈 때', detail: '걷는 시간 + 여유 15분' },
   { name: '마지막 역·정류장에서 집까지', detail: '걷는 시간' },
 ]
 

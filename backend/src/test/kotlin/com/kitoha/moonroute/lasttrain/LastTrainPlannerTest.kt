@@ -47,7 +47,7 @@ class LastTrainPlannerTest {
         val plan = city.plan(0.0, 10.0)
 
         assertEquals(ParticipantStatus.DONE, plan.status)
-        assertEquals(sec("22:50"), plan.recommended?.leaveBySec)
+        assertEquals(sec("22:45"), plan.recommended?.leaveBySec)
         assertEquals(sec("23:20"), plan.recommended?.homeSec)
         assertEquals("마을01", plan.recommended?.busFromPlace?.route)
         assertEquals(sec("23:00"), plan.recommended?.busFromPlace?.departSec)
@@ -67,8 +67,8 @@ class LastTrainPlannerTest {
         assertEquals(ParticipantStatus.DONE, plan.status)
         assertNull(plan.remainingMeters)
         assertEquals(sec("22:00"), plan.recommended?.leaveBySec)
-        assertEquals(sec("22:40"), plan.recommended?.busToHome?.departSec)
-        assertEquals(sec("22:50"), plan.recommended?.homeSec)
+        assertEquals(sec("22:45"), plan.recommended?.busToHome?.departSec)
+        assertEquals(sec("22:55"), plan.recommended?.homeSec)
     }
 
     @Test
@@ -76,7 +76,7 @@ class LastTrainPlannerTest {
         val city = City()
         city.station("모임", 0.0)
         city.station("환승", 10.0)
-        city.train("모임" to "22:00", "환승" to "22:36")
+        city.train("모임" to "22:00", "환승" to "22:31")
         city.bus("마을01", 10, 10, Stop(10.0, "22:45"), Stop(13.0, "22:55"))
 
         assertEquals(ParticipantStatus.PARTIAL, city.plan(0.0, 13.0).status)
@@ -89,7 +89,7 @@ class LastTrainPlannerTest {
         val plan = city.plan(0.0, 20.0)
 
         assertEquals(ParticipantStatus.DONE, plan.status)
-        assertEquals(sec("23:00"), plan.recommended?.leaveBySec)
+        assertEquals(sec("22:55"), plan.recommended?.leaveBySec)
         assertEquals(sec("23:20"), plan.recommended?.busFromPlace?.arriveSec)
         assertEquals(sec("23:30"), plan.recommended?.trains?.departSec)
         assertEquals(sec("23:40"), plan.recommended?.homeSec)
@@ -100,12 +100,12 @@ class LastTrainPlannerTest {
         val plan = busThenTrainCity(trainAt = "23:00").plan(0.0, 20.0)
 
         assertEquals(sec("22:48"), plan.recommended?.busFromPlace?.departSec)
-        assertEquals(sec("22:08"), plan.recommended?.leaveBySec)
+        assertEquals(sec("22:03"), plan.recommended?.leaveBySec)
     }
 
     @Test
     fun usesOnlyTheLastBusWhenHeadwayIsUnknown() {
-        assertEquals(sec("23:00"), busThenTrainCity("23:30", headwayMin = null).plan(0.0, 20.0).recommended?.leaveBySec)
+        assertEquals(sec("22:55"), busThenTrainCity("23:30", headwayMin = null).plan(0.0, 20.0).recommended?.leaveBySec)
         assertEquals(ParticipantStatus.NO_ROUTE, busThenTrainCity("23:00", headwayMin = null).plan(0.0, 20.0).status)
     }
 
@@ -119,15 +119,15 @@ class LastTrainPlannerTest {
         assertEquals(ParticipantStatus.DONE, plan.status)
         assertEquals("146", plan.recommended?.busFromPlace?.route)
         assertEquals("마을02", plan.recommended?.busToHome?.route)
-        assertEquals(sec("24:00"), plan.recommended?.busToHome?.departSec)
-        assertEquals(sec("24:10"), plan.recommended?.homeSec)
+        assertEquals(sec("24:05"), plan.recommended?.busToHome?.departSec)
+        assertEquals(sec("24:15"), plan.recommended?.homeSec)
     }
 
     @Test
     fun leavesInTimeForBusThatEndsMidway() {
         val city = City()
         city.bus("146", 10, 20, Stop(0.0, "23:30"), Stop(10.0, "23:10"))
-        assertEquals(sec("22:40"), city.plan(0.0, 10.0).recommended?.leaveBySec)
+        assertEquals(sec("22:35"), city.plan(0.0, 10.0).recommended?.leaveBySec)
 
         val unknownEnd = City()
         unknownEnd.bus("146", 10, 20, Stop(0.0, "23:30"), Stop(10.0, null), Stop(12.0, "24:10"))
@@ -172,7 +172,7 @@ class LastTrainPlannerTest {
 
         val plan = city.plan(0.0, 10.0)
 
-        assertEquals(sec("23:40"), plan.recommended?.leaveBySec)
+        assertEquals(sec("23:35"), plan.recommended?.leaveBySec)
         assertEquals(sec("24:30"), plan.recommended?.homeSec)
     }
 
@@ -189,7 +189,7 @@ class LastTrainPlannerTest {
         assertEquals(city.planByRailOnly(0.0, 10.0).recommended?.boarding, plan.recommended?.trains)
         assertEquals(sec("23:00"), plan.recommended?.leaveBySec)
         assertEquals(false, plan.recommended?.usesBus)
-        assertEquals(sec("23:50"), plan.laterByBus?.leaveBySec)
+        assertEquals(sec("23:45"), plan.laterByBus?.leaveBySec)
         assertNull(plan.lastResort)
     }
 
@@ -234,7 +234,7 @@ class LastTrainPlannerTest {
         val city = City()
         city.bus("146", 10, 20, Stop(0.0, "23:00"), Stop(10.0, "23:20"))
 
-        assertEquals(sec("22:50") - 433, city.plan(-0.4, 10.0).recommended?.leaveBySec)
+        assertEquals(sec("22:45") - 433, city.plan(-0.4, 10.0).recommended?.leaveBySec)
         assertEquals(sec("23:20") + 433, city.plan(0.0, 10.4).recommended?.homeSec)
         assertEquals(ParticipantStatus.UNSUPPORTED, city.plan(-0.6, 10.0).status)
         assertEquals(ParticipantStatus.UNSUPPORTED, city.plan(0.0, 10.6).status)
@@ -248,7 +248,7 @@ class LastTrainPlannerTest {
 
         assertEquals(ParticipantStatus.PARTIAL, plan.status)
         assertEquals(3_000, plan.remainingMeters)
-        assertEquals(sec("23:00"), plan.recommended?.leaveBySec)
+        assertEquals(sec("22:55"), plan.recommended?.leaveBySec)
         assertEquals(sec("23:40"), plan.recommended?.homeSec)
     }
 
@@ -359,13 +359,13 @@ class LastTrainPlannerTest {
     private fun assertFeasible(trip: DoorToDoorJourney) {
         val trains = trip.trains?.chain().orEmpty()
         trip.busFromPlace?.let { bus ->
-            assertTrue(trip.leaveBySec <= bus.departSec - 600)
+            assertTrue(trip.leaveBySec <= bus.departSec - 900)
             trains.firstOrNull()?.let { assertTrue(bus.arriveSec + 120 <= it.departSec) }
         }
         trains.zipWithNext().forEach { (earlier, later) ->
             assertTrue(earlier.last.arriveSec + 120 <= later.departSec)
         }
-        trip.busToHome?.let { assertTrue(trains.last().last.arriveSec + 600 <= it.departSec) }
+        trip.busToHome?.let { assertTrue(trains.last().last.arriveSec + 900 <= it.departSec) }
         assertTrue(trip.homeSec >= (trip.busToHome?.arriveSec ?: trains.lastOrNull()?.last?.arriveSec ?: 0))
     }
 

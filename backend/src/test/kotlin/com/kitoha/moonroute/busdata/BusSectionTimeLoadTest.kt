@@ -114,7 +114,7 @@ class BusSectionTimeLoadTest(
 
         assertEquals(ParticipantStatus.DONE, result.status)
         assertEquals(true, result.hasEstimate)
-        assertEquals(Instant.parse("2026-12-24T14:45:00Z"), result.deadlineAt)
+        assertEquals(Instant.parse("2026-12-24T14:40:00Z"), result.deadlineAt)
         assertEquals(Instant.parse("2026-12-24T15:20:00Z"), result.arriveAt)
         val leg = result.route?.legs?.single()
         assertEquals(LegType.BUS, leg?.type)

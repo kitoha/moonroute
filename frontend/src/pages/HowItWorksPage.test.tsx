@@ -23,7 +23,7 @@ test('explains how buses are used and which lines are not calculated', () => {
   expect(
     screen.getByRole('heading', { name: '지하철로 갈 수 있으면 지하철이 기준이에요' }),
   ).toBeInTheDocument()
-  expect(screen.getByText('걷는 시간 + 여유 10분')).toBeInTheDocument()
+  expect(screen.getByText('걷는 시간 + 여유 15분')).toBeInTheDocument()
   expect(screen.getByText(/토요일과 휴일에는 지하철만 계산해요/)).toBeInTheDocument()
   const unsupported = within(screen.getByRole('list', { name: '아직 계산하지 못하는 노선' }))
   expect(unsupported.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
