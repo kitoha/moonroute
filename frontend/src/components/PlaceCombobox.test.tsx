@@ -149,7 +149,9 @@ test('tells when no station matches', async () => {
   stubApi({ 'GET /api/places/search': () => Response.json({ places: [] }) })
   const { user, input } = renderCombobox()
   await user.type(input, '없는역')
-  expect(await screen.findByText('찾는 역이 없어요. 역 이름을 확인해 주세요')).toBeInTheDocument()
+  expect(
+    await screen.findByText('찾는 곳이 없어요. 역이나 버스 정류장 이름을 확인해 주세요'),
+  ).toBeInTheDocument()
 })
 
 test('searches again after a failure', async () => {

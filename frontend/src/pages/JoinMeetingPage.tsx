@@ -79,7 +79,7 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
   const [showsErrors, setShowsErrors] = useState(false)
 
   const nicknameError = nickname.trim() ? null : '이름을 입력해 주세요'
-  const homeError = home ? null : '검색한 뒤 목록에서 역을 골라 주세요'
+  const homeError = home ? null : '검색한 뒤 목록에서 골라 주세요'
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -117,8 +117,8 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
             error={showsErrors ? nicknameError : null}
           />
           <PlaceCombobox
-            label="집 근처 역 이름"
-            placeholder="예: 잠실역"
+            label="집 근처 역이나 버스 정류장"
+            placeholder="예: 잠실역, 평창동"
             inputRef={homeInput}
             selectedPlace={home}
             onSelect={setHome}

@@ -22,7 +22,7 @@ export function useMeetingLink(code: string, meetingTitle: string) {
     try {
       await navigator.share({
         title: meetingTitle,
-        text: `${meetingTitle}, 집 근처 역을 입력하면 막차 시각을 알려줘요.`,
+        text: `${meetingTitle}, 집 근처 역이나 정류장을 입력하면 막차 시각을 알려줘요.`,
         url,
       })
     } catch (error) {

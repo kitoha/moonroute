@@ -17,7 +17,7 @@ const handlers = {
 
 async function fillAndSubmit() {
   await userEvent.type(await screen.findByRole('textbox', { name: '이름' }), ' 지훈 ')
-  await userEvent.type(screen.getByRole('combobox', { name: '집 근처 역 이름' }), '강남')
+  await userEvent.type(screen.getByRole('combobox', { name: '집 근처 역이나 버스 정류장' }), '강남')
   await userEvent.click(await screen.findByRole('option', { name: /강남역/ }))
   await userEvent.click(screen.getByRole('button', { name: '내 막차 계산하기' }))
 }
@@ -84,7 +84,7 @@ test('requires a name and a station chosen from the list', async () => {
   await userEvent.type(screen.getByRole('combobox'), '강남역')
   await userEvent.click(submitButton)
   expect(screen.getByRole('combobox')).toHaveFocus()
-  expect(screen.getByText('검색한 뒤 목록에서 역을 골라 주세요')).toBeInTheDocument()
+  expect(screen.getByText('검색한 뒤 목록에서 골라 주세요')).toBeInTheDocument()
   expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(0)
 })
 

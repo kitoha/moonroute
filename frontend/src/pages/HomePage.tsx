@@ -13,7 +13,7 @@ const exampleParticipants = [
 const steps = [
   { title: '모임 만들기', description: '장소와 날짜만 정하면 링크가 생겨요.' },
   { title: '단톡방에 공유', description: '링크를 누르면 앱 설치 없이 열려요.' },
-  { title: '각자 집 입력', description: '집 근처 역 이름만 넣으면 막차 시각이 계산돼요.' },
+  { title: '각자 집 입력', description: '집 근처 역이나 정류장만 넣으면 막차 시각이 계산돼요.' },
 ]
 
 const sectionTitle = 'font-semibold text-[32px] leading-[1.15] tracking-[-0.5px]'
