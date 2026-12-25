@@ -1,6 +1,12 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  forward-headers-strategy: none
 spring:
   application:
     name: moonroute
+  lifecycle:
+    timeout-per-shutdown-phase: 8s
   config:
     import: optional:file:.env[.properties]
   threads:
@@ -11,12 +17,26 @@ spring:
     username: ${DB_USERNAME:moonroute}
     password: ${DB_PASSWORD:moonroute}
     hikari:
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 10000
       data-source-properties:
         logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+management:
+  endpoints:
+    web:
+      discovery:
+        enabled: false
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: never
+      show-details: never
 moonroute:
   last-train:
     time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
