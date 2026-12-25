@@ -91,6 +91,11 @@ test('requires a name and a station chosen from the list', async () => {
 test.each([
   { name: 'the meeting is full', response: () => problem(409, 'MEETING_FULL'), message: /30명/ },
   {
+    name: 'there are too many requests',
+    response: () => problem(429, 'TOO_MANY_REQUESTS'),
+    message: /1분 뒤에/,
+  },
+  {
     name: 'the input is rejected',
     response: () => problem(400, 'INVALID_REQUEST'),
     message: /다시 확인해 주세요/,

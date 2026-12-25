@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { type SubmitEvent, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, isTooManyRequests } from '../api/client'
 import { createMeeting, type NewMeeting } from '../api/meetings'
 import type { Place } from '../api/places'
 import { primaryButton } from '../components/buttonStyles'
@@ -9,6 +9,7 @@ import { DateField } from '../components/DateField'
 import { TextField } from '../components/FormField'
 import { BackIcon } from '../components/icons'
 import { PlaceCombobox } from '../components/PlaceCombobox'
+import { tooManyRequestsMessage } from '../lib/failureMessages'
 import { addDays, addOneYear, koreanToday } from '../lib/koreanTime'
 import { saveOwnerToken } from '../lib/meetingAccess'
 import { usePageTitle } from '../lib/usePageTitle'
@@ -126,6 +127,9 @@ export function CreateMeetingPage() {
 }
 
 function creationFailureMessage(error: Error) {
+  if (isTooManyRequests(error)) {
+    return tooManyRequestsMessage
+  }
   return error instanceof ApiError && error.status === 400
     ? '입력한 내용을 다시 확인해 주세요.'
     : '모임을 만들지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'

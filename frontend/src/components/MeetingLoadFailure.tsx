@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { ApiError } from '../api/client'
+import { ApiError, isTooManyRequests } from '../api/client'
+import { tooManyRequestsMessage } from '../lib/failureMessages'
 import { outlineButton, primaryButton } from './buttonStyles'
 import { MessageScreen } from './MessageScreen'
 
@@ -33,7 +34,11 @@ export function MeetingLoadFailure({ error, isRetrying, onRetry }: MeetingLoadFa
   return (
     <MessageScreen
       title="모임을 불러오지 못했어요"
-      description="인터넷 연결을 확인하고 다시 시도해 주세요."
+      description={
+        isTooManyRequests(error)
+          ? tooManyRequestsMessage
+          : '인터넷 연결을 확인하고 다시 시도해 주세요.'
+      }
     >
       <button type="button" onClick={onRetry} disabled={isRetrying} className={primaryButton}>
         {isRetrying ? '불러오는 중이에요' : '다시 시도'}

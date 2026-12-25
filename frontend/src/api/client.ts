@@ -10,6 +10,10 @@ export class ApiError extends Error {
   }
 }
 
+export function isTooManyRequests(error: unknown) {
+  return error instanceof ApiError && error.status === 429
+}
+
 export class ConnectionError extends Error {
   constructor(cause: unknown) {
     super('Request did not reach the server', { cause })
