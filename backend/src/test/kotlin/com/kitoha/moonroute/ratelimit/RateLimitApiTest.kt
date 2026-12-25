@@ -39,6 +39,22 @@ class RateLimitApiTest(@Autowired private val mockMvc: MockMvc) {
     }
 
     @Test
+    fun limitsIpv6SiteAcrossItsNetworksWithoutBlockingOtherSites() {
+        repeat(100) { createMeeting("2001:db8:1:%x::1".format(it)) { status { isBadRequest() } } }
+
+        createMeeting("2001:db8:1:ffff::1") { status { isTooManyRequests() } }
+        createMeeting("2001:db8:2:1::1") { status { isBadRequest() } }
+    }
+
+    @Test
+    fun keepsNeighborsOpenWhenOneIpv6NetworkExceedsItsLimit() {
+        repeat(10) { createMeeting("2001:db8:3:1::1") { status { isBadRequest() } } }
+        repeat(100) { createMeeting("2001:db8:3:1::1") { status { isTooManyRequests() } } }
+
+        createMeeting("2001:db8:3:2::1") { status { isBadRequest() } }
+    }
+
+    @Test
     fun leavesHealthCheckAlone() {
         repeat(301) { mockMvc.get("/actuator/health").andExpect { status { isOk() } } }
     }

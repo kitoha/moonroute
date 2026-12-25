@@ -1,11 +1,10 @@
 package com.kitoha.moonroute.place
 
-import com.kitoha.moonroute.meeting.WITHOUT_CONTROL_CHARACTERS
-import jakarta.validation.constraints.Pattern
+import com.kitoha.moonroute.validation.VisibleText
 import jakarta.validation.constraints.Size
 
 class SearchPlaceRequest(
     @field:Size(min = 1, max = 50)
-    @field:Pattern(regexp = WITHOUT_CONTROL_CHARACTERS)
+    @field:VisibleText
     val query: String,
 )

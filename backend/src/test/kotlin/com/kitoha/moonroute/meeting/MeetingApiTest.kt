@@ -136,6 +136,22 @@ class MeetingApiTest(
         assertEquals(0, meetings.count())
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["\u200B\u3164", "송년\u202E회", "송년\u200D회"])
+    fun rejectsTitleAndPlaceNameWithInvisibleCharacters(text: String) {
+        expectInvalid(body(title = text))
+        expectInvalid(body(placeName = text))
+    }
+
+    @Test
+    fun keepsEmojiInTitleAndPlaceName() {
+        val code = create(body(title = "👨\u200D👩\u200D👧 송년회 🇰🇷", placeName = "강남역 ❤\uFE0F"))["code"].asString()
+
+        val found = find(code)
+        assertEquals("👨\u200D👩\u200D👧 송년회 🇰🇷", found["title"].asString())
+        assertEquals("강남역 ❤\uFE0F", found["placeName"].asString())
+    }
+
     @Test
     fun checksLengthAfterTrimming() {
         create(body(title = " ${"가".repeat(50)} ", placeName = " ${"나".repeat(100)} "))
