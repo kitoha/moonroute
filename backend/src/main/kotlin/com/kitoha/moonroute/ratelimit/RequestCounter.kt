@@ -9,7 +9,7 @@ private const val SECONDS_PER_MINUTE = 60L
 
 @Component
 class RequestCounter(private val clock: Clock) {
-    private data class Requester(val client: String, val kind: RequestKind)
+    private data class Requester(val address: String, val kind: RequestKind)
 
     private class Minute(val number: Long) {
         val counts = ConcurrentHashMap<Requester, Int>()
@@ -17,11 +17,11 @@ class RequestCounter(private val clock: Clock) {
 
     private val current = AtomicReference(Minute(minuteNumber()))
 
-    fun isWithinLimit(client: String, kind: RequestKind): Boolean {
+    fun isWithinLimit(client: ClientNetwork, kind: RequestKind): Boolean {
         val now = minuteNumber()
         val minute = current.updateAndGet { if (it.number == now) it else Minute(now) }
-        val count = minute.counts.merge(Requester(client, kind), 1, Int::plus) ?: 1
-        return count <= kind.perMinute
+        val count = minute.counts.merge(Requester(client.address, kind), 1, Int::plus) ?: 1
+        return count <= kind.perMinute * client.limitMultiplier
     }
 
     fun secondsUntilReset(): Long = SECONDS_PER_MINUTE - clock.instant().epochSecond % SECONDS_PER_MINUTE

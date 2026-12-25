@@ -12,6 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class RequestCounterTest {
+    private val client = ClientNetwork("client")
     private var now = Instant.parse("2026-12-24T12:00:50Z")
     private val counter = RequestCounter(object : Clock() {
         override fun instant() = now
@@ -23,13 +24,13 @@ class RequestCounterTest {
 
     @Test
     fun allowsRequestsAgainInTheNextMinute() {
-        repeat(10) { assertTrue(counter.isWithinLimit("client", RequestKind.CREATE_MEETING)) }
-        assertFalse(counter.isWithinLimit("client", RequestKind.CREATE_MEETING))
+        repeat(10) { assertTrue(counter.isWithinLimit(client, RequestKind.CREATE_MEETING)) }
+        assertFalse(counter.isWithinLimit(client, RequestKind.CREATE_MEETING))
         assertEquals(10, counter.secondsUntilReset())
 
         now = now.plusSeconds(10)
 
-        assertTrue(counter.isWithinLimit("client", RequestKind.CREATE_MEETING))
+        assertTrue(counter.isWithinLimit(client, RequestKind.CREATE_MEETING))
     }
 
     @Test
@@ -38,7 +39,7 @@ class RequestCounterTest {
         Executors.newVirtualThreadPerTaskExecutor().use { executor ->
             repeat(1_000) {
                 executor.submit {
-                    if (counter.isWithinLimit("client", RequestKind.OTHER)) accepted.incrementAndGet()
+                    if (counter.isWithinLimit(client, RequestKind.OTHER)) accepted.incrementAndGet()
                 }
             }
         }

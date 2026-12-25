@@ -23,8 +23,10 @@ class RateLimitInterceptor(private val counter: RequestCounter, private val prop
 
     override fun preHandle(request: HttpServletRequest, response: HttpServletResponse, handler: Any): Boolean {
         val pathPattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)?.toString()
-        val client = ClientAddress.of(request, properties.trustedProxyCount)
-        if (!counter.isWithinLimit(client, RequestKind.of(request.method, pathPattern))) {
+        val kind = RequestKind.of(request.method, pathPattern)
+        val networks = ClientAddress.networksFromNarrowest(request, properties.trustedProxyCount)
+        val isAllowed = networks.all { counter.isWithinLimit(it, kind) }
+        if (!isAllowed) {
             response.setHeader(HttpHeaders.RETRY_AFTER, counter.secondsUntilReset().toString())
             throw ApiException(ErrorCode.TOO_MANY_REQUESTS)
         }
