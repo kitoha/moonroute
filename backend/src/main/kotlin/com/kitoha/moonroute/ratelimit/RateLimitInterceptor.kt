@@ -14,8 +14,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 
 @Component
 @EnableConfigurationProperties(RateLimitProperties::class)
-class RateLimitInterceptor(private val counter: RequestCounter, private val properties: RateLimitProperties) :
-    HandlerInterceptor,
+class RateLimitInterceptor(
+    private val counter: RequestCounter,
+    private val sharedCounter: SharedRequestCounter,
+    private val properties: RateLimitProperties,
+) : HandlerInterceptor,
     WebMvcConfigurer {
     override fun addInterceptors(registry: InterceptorRegistry) {
         if (properties.enabled) registry.addInterceptor(this).addPathPatterns("/api/**")
@@ -25,7 +28,8 @@ class RateLimitInterceptor(private val counter: RequestCounter, private val prop
         val pathPattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE)?.toString()
         val kind = RequestKind.of(request.method, pathPattern)
         val networks = ClientAddress.networksFromNarrowest(request, properties.trustedProxyCount)
-        val isAllowed = networks.all { counter.isWithinLimit(it, kind) }
+        val isAllowed = networks.all { counter.isWithinLimit(it, kind) } &&
+            (!kind.isSharedAcrossServers || networks.all { sharedCounter.isWithinLimit(it, kind) })
         if (!isAllowed) {
             response.setHeader(HttpHeaders.RETRY_AFTER, counter.secondsUntilReset().toString())
             throw ApiException(ErrorCode.TOO_MANY_REQUESTS)
