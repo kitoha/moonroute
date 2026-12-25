@@ -71,6 +71,24 @@ class TimeLimitedLastTrainTest {
     }
 
     @Test
+    fun logsOwnCodePathAndRootCauseOfLibraryFailure(output: CapturedOutput) {
+        calculate {
+            try {
+                Integer.parseInt("37.6812")
+            } catch (exception: NumberFormatException) {
+                throw IllegalStateException(exception)
+            }
+            done
+        }
+
+        val failure = output.all.lines().single { "Last train calculation failed" in it }
+        assertTrue("java.lang.IllegalStateException, java.lang.NumberFormatException" in failure)
+        assertTrue("TimeLimitedLastTrainTest.kt:" in failure)
+        assertTrue("TimeLimitedLastTrain.kt:" in failure)
+        assertFalse("37.6812" in failure)
+    }
+
+    @Test
     fun failsOnError() {
         assertEquals(failed, calculate { throw StackOverflowError() })
     }

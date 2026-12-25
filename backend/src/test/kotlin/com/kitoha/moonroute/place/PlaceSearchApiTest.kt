@@ -13,28 +13,40 @@ import com.kitoha.moonroute.timetable.StationLocation
 import com.kitoha.moonroute.timetable.TimetableStore
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.test.system.CapturedOutput
+import org.springframework.boot.test.system.OutputCaptureExtension
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.context.annotation.Import
+import org.springframework.http.MediaType
+import org.springframework.jdbc.BadSqlGrammarException
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@ExtendWith(OutputCaptureExtension::class)
 class PlaceSearchApiTest(
     @Autowired private val mockMvc: MockMvc,
     @Autowired private val store: TimetableStore,
     @Autowired private val places: PlaceSearch,
     @Autowired private val busTimetables: BusTimetableStore,
+    @Autowired private val jdbc: JdbcClient,
 ) {
     @BeforeEach
     fun saveStations() = store.saveStations(
@@ -51,7 +63,7 @@ class PlaceSearchApiTest(
 
     @Test
     fun returnsOnePlacePerStationWithItsLines() {
-        mockMvc.get("/api/places/search") { param("q", "강남역") }.andExpect {
+        search("""{"query":"강남역"}""").andExpect {
             status { isOk() }
             jsonPath("$.places.length()") { value(2) }
             jsonPath("$.places[0].name") { value("강남역") }
@@ -119,12 +131,48 @@ class PlaceSearchApiTest(
         BusRouteStop(id.toInt(), BusStopLocation(id, "0$id", name, lat, 126.97), 82_800)
 
     @ParameterizedTest
-    @ValueSource(strings = ["/api/places/search", "/api/places/search?q=", "/api/places/search?q=$FIFTY_ONE_LETTERS"])
-    fun rejectsInvalidQuery(url: String) {
-        mockMvc.get(url).andExpect {
+    @ValueSource(
+        strings = [
+            "{}",
+            """{"query":""}""",
+            """{"query":"$FIFTY_ONE_LETTERS"}""",
+            """{"query":"강남\u0000"}""",
+        ],
+    )
+    fun rejectsInvalidQuery(body: String) {
+        search(body).andExpect {
             status { isBadRequest() }
             jsonPath("$.code") { value("INVALID_REQUEST") }
         }
+    }
+
+    @Test
+    fun doesNotAcceptQueryInUrl() {
+        mockMvc.get("/api/places/search?q=강남").andExpect { status { isMethodNotAllowed() } }
+    }
+
+    @Test
+    fun logsNothingWhenSearchSucceedsOrFindsNothing(output: CapturedOutput) {
+        places.search("강남")
+        places.search("난곡로 12-3")
+
+        assertFalse("강남" in output.all)
+        assertFalse("난곡로" in output.all)
+    }
+
+    @Test
+    fun logsQueryWithoutDigitsWhenSearchFails(output: CapturedOutput) {
+        jdbc.sql("alter table station rename to station_moved").update()
+
+        assertFailsWith<BadSqlGrammarException> { places.search("난곡로 12-3") }
+
+        assertTrue("\"난곡로 ##-#\"" in output.all)
+        assertFalse("12-3" in output.all)
+    }
+
+    private fun search(body: String) = mockMvc.post("/api/places/search") {
+        contentType = MediaType.APPLICATION_JSON
+        content = body
     }
 
     private companion object {

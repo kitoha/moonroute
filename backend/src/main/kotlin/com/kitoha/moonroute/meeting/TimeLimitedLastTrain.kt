@@ -14,6 +14,10 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
+private const val OWN_PACKAGE = "com.kitoha.moonroute."
+private const val MAX_LOGGED_CAUSES = 5
+private const val MAX_LOGGED_FRAMES = 10
+
 @Component
 class TimeLimitedLastTrain(
     private val calculator: LastTrainCalculator,
@@ -58,7 +62,9 @@ class TimeLimitedLastTrain(
     private fun withoutRoute(status: ParticipantStatus) = LastTrainResult(status, null, null, null, emptyList(), false)
 
     private fun logWithoutMessage(cause: Throwable) {
-        log.warn("Last train calculation failed: {} at {}", cause.javaClass.name, cause.stackTrace.firstOrNull())
+        val causes = generateSequence(cause) { it.cause }.take(MAX_LOGGED_CAUSES).map { it.javaClass.name }.toList()
+        val ownFrames = cause.stackTrace.filter { it.className.startsWith(OWN_PACKAGE) }.take(MAX_LOGGED_FRAMES)
+        log.warn("Last train calculation failed: {} at {}", causes, ownFrames)
     }
 
     private companion object {

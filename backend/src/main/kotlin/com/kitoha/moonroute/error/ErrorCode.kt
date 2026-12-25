@@ -10,5 +10,6 @@ enum class ErrorCode(val status: HttpStatus) {
     PARTICIPANT_NOT_FOUND(HttpStatus.NOT_FOUND),
     MEETING_FULL(HttpStatus.CONFLICT),
     MEETING_EXPIRED(HttpStatus.GONE),
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS),
     BUS_DATA_BUSY(HttpStatus.CONFLICT),
 }
