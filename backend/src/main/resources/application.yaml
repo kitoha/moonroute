@@ -24,6 +24,8 @@ moonroute:
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}
     trusted-proxy-count: ${TRUSTED_PROXY_COUNT:0}
+  meeting:
+    daily-limit: ${DAILY_MEETING_LIMIT:1000}
   bus-data:
     base-url: ${BUS_API_BASE_URL:http://ws.bus.go.kr}
     service-key: ${DATA_GO_KR_KEY:}

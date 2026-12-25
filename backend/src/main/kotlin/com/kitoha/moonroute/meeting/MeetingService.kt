@@ -23,6 +23,7 @@ class MeetingService(
     private val dayTypes: DayTypeResolver,
     private val linkCodes: LinkCodeGenerator,
     private val tokens: AccessTokens,
+    private val dailyLimit: DailyMeetingLimit,
     private val clock: Clock,
     transactionManager: PlatformTransactionManager,
 ) {
@@ -66,7 +67,10 @@ class MeetingService(
     }
 
     private fun saveUnlessCodeTaken(meeting: Meeting): Boolean = try {
-        newTransaction.executeWithoutResult { meetings.saveAndFlush(meeting) }
+        newTransaction.executeWithoutResult {
+            dailyLimit.countOrReject()
+            meetings.saveAndFlush(meeting)
+        }
         true
     } catch (exception: DataIntegrityViolationException) {
         if (!exception.isCodeTaken()) throw exception
