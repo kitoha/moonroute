@@ -47,8 +47,9 @@ export async function requestWithoutContent(path: string, options: RequestOption
 async function send(path: string, { method = 'GET', body, headers, signal }: RequestOptions) {
   let response: Response
   try {
-    response = await fetch(path, {
+    response = await fetch(`${import.meta.env.VITE_API_BASE_URL ?? ''}${path}`, {
       method,
+      credentials: 'omit',
       signal,
       headers: {
         ...headers,
