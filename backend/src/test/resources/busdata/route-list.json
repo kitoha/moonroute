@@ -1,0 +1,15 @@
+{
+  "msgHeader": {"headerMsg": "정상적으로 처리되었습니다.", "headerCd": "0", "itemCount": 0},
+  "msgBody": {
+    "itemList": [
+      {"busRouteId": "100100522", "busRouteNm": "2016", "routeType": "4", "term": "10", "lastBusTm": "20261223222700"},
+      {"busRouteId": "104900002", "busRouteNm": "광진03", "routeType": "2", "term": "8", "lastBusTm": "20261223230000"},
+      {"busRouteId": "100100025", "busRouteNm": "146", "routeType": "3", "term": "6", "lastBusTm": "20261223231000"},
+      {"busRouteId": "100100389", "busRouteNm": "9401", "routeType": "6", "term": "0", "lastBusTm": "20261223230000"},
+      {"busRouteId": "100100593", "busRouteNm": "N13", "routeType": "15", "term": "25", "lastBusTm": "20261224030000"},
+      {"busRouteId": "200000001", "busRouteNm": "경기버스", "routeType": "8", "term": "10", "lastBusTm": "20261223220000"},
+      {"busRouteId": "165000001", "busRouteNm": "인천버스", "routeType": "7", "term": "10", "lastBusTm": "20261223220000"},
+      {"busRouteId": "100100999", "busRouteNm": "폐지노선", "routeType": "9", "term": "10", "lastBusTm": "20261223220000"}
+    ]
+  }
+}
