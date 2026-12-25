@@ -128,8 +128,9 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
           />
           <div>
             <p className="flex items-start gap-2.5 rounded-field bg-accent-deep px-4 py-3.5 text-ink-soft text-sm leading-normal">
-              <LockIcon className="mt-px size-4.5 flex-none text-accent" />집 위치는 막차 계산에만
-              쓰고 저장하지 않아요. 다른 사람에게는 동네 이름만 보여요.
+              <LockIcon className="mt-px size-4.5 flex-none text-accent" />집 좌표는 막차 계산에만
+              쓰고 저장하지 않아요. 링크가 있는 사람은 닉네임, 역·정류장 이름, 막차 경로와 시각을 볼
+              수 있어요.
             </p>
             <a
               href="/privacy"
