@@ -1,6 +1,5 @@
-import type { ReactNode } from 'react'
-import { useLocation, useNavigate } from 'react-router'
-import { BackIcon } from '../components/icons'
+import { ScreenHeader } from '../components/ScreenHeader'
+import { Topic } from '../components/Topic'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const supportedLines = [
@@ -27,34 +26,12 @@ const buffers = [
   { name: '마지막 역·정류장에서 집까지', detail: '걷는 시간' },
 ]
 
-const firstHistoryEntryKey = 'default'
-
 export function HowItWorksPage() {
   usePageTitle('계산 방식')
-  const navigate = useNavigate()
-  const { key } = useLocation()
-
-  function goBack() {
-    if (key === firstHistoryEntryKey) {
-      navigate('/', { replace: true, viewTransition: true })
-    } else {
-      navigate(-1)
-    }
-  }
 
   return (
     <>
-      <header className="grid h-13 grid-cols-[2.75rem_1fr_2.75rem] items-center border-surface border-b px-3">
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="뒤로"
-          className="flex size-11 items-center justify-center"
-        >
-          <BackIcon className="size-5.5" />
-        </button>
-        <span className="text-center font-semibold text-[17px]">계산 방식</span>
-      </header>
+      <ScreenHeader title="계산 방식" />
 
       <main className="flex flex-col gap-9 px-6 pt-8 pb-[max(3rem,env(safe-area-inset-bottom))]">
         <div>
@@ -139,15 +116,6 @@ export function HowItWorksPage() {
         </Topic>
       </main>
     </>
-  )
-}
-
-function Topic({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 text-[15px] text-ink-soft leading-relaxed">
-      <h2 className="text-balance font-semibold text-[21px] text-ink leading-snug">{title}</h2>
-      {children}
-    </section>
   )
 }
 

@@ -106,7 +106,8 @@ export function HomePage() {
             저장하지 않아요.
           </h2>
           <p className="max-w-78 text-balance text-[17px] text-ink-soft leading-normal">
-            집 위치는 막차 계산에만 쓰고 저장하지 않아요. 다른 사람에게는 동네 이름만 보여요.
+            집 좌표는 막차 계산에만 쓰고 저장하지 않아요. 링크가 있는 사람은 닉네임, 역·정류장 이름,
+            막차 경로와 시각을 볼 수 있어요.
           </p>
         </section>
 
@@ -128,9 +129,16 @@ export function HomePage() {
           막차 시각은 공공 교통 데이터를 바탕으로 계산한 참고값이에요. 출발 전에 지도 앱에서 한 번
           더 확인하세요. 지하철과 서울 버스 일부로 계산해요.
         </p>
-        <p className="border-surface-strong border-t pt-4 text-ink-faint text-xs">
-          © 2026 moonroute
-        </p>
+        <div className="flex items-center justify-between border-surface-strong border-t pt-1 text-xs">
+          <p className="text-ink-faint">© 2026 moonroute</p>
+          <Link
+            to="/privacy"
+            viewTransition
+            className="flex min-h-11 items-center font-semibold text-ink-soft"
+          >
+            개인정보 처리방침
+          </Link>
+        </div>
       </footer>
     </>
   )

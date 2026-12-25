@@ -7,7 +7,7 @@ test('explains how the home location is used', () => {
   renderApp('/')
   expect(
     screen.getByText(
-      '집 위치는 막차 계산에만 쓰고 저장하지 않아요. 다른 사람에게는 동네 이름만 보여요.',
+      '집 좌표는 막차 계산에만 쓰고 저장하지 않아요. 링크가 있는 사람은 닉네임, 역·정류장 이름, 막차 경로와 시각을 볼 수 있어요.',
     ),
   ).toBeInTheDocument()
 })
@@ -26,7 +26,7 @@ test('links every start button to the meeting form', () => {
 
 test('does not promise features that do not exist', () => {
   renderApp('/')
-  expect(document.body).not.toHaveTextContent(/카카오톡|실시간|개인정보 처리방침|서버에 연결/)
+  expect(document.body).not.toHaveTextContent(/카카오톡|실시간|서버에 연결/)
 })
 
 test('returns home from an unknown address', async () => {

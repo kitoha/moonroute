@@ -48,6 +48,10 @@ export function formatLongDate(date: string) {
   return `${day.getUTCMonth() + 1}월 ${day.getUTCDate()}일 (${weekdayNames[day.getUTCDay()]})`
 }
 
+export function formatFullDate(date: string) {
+  return `${utcMidnight(date).getUTCFullYear()}년 ${formatLongDate(date)}`
+}
+
 export function formatShortDate(date: string) {
   const day = utcMidnight(date)
   return `${day.getUTCMonth() + 1}.${day.getUTCDate()} (${weekdayNames[day.getUTCDay()]})`
