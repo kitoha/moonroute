@@ -184,6 +184,16 @@ class BusDataLoadTest(
     }
 
     @Test
+    fun keepsOnlyTheLatestReplacedVersion() {
+        collect()
+        repeat(4) { loader.load() }
+
+        assertEquals(1, count("select count(*) from timetable_version where status = 'ACTIVE'"))
+        assertEquals(1, count("select count(*) from timetable_version where status = 'RETIRED'"))
+        assertEquals(10, count("select count(*) from bus_route"))
+    }
+
+    @Test
     fun rejectsWhenTooManyRoutesAreExcluded() {
         api.answer = { if (it == "100100025") noStops() else recordedAnswer(it) }
         collect()

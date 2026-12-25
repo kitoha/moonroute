@@ -9,7 +9,11 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 
 @Repository
-class TimetableStore(private val jdbc: JdbcTemplate, private val client: JdbcClient) {
+class TimetableStore(
+    private val jdbc: JdbcTemplate,
+    private val client: JdbcClient,
+    private val pastTimetables: PastTimetableCleaner,
+) {
     @Transactional
     fun saveStations(stations: List<StationLocation>, transfers: List<TransferPlanner.PlannedTransfer>) {
         insertAll(
@@ -77,6 +81,7 @@ class TimetableStore(private val jdbc: JdbcTemplate, private val client: JdbcCli
                 .query(Long::class.java)
                 .single()
         saveTrains(timetable, versionId)
+        pastTimetables.keepOnlyLatestPast(timetable.line.label, clock.instant())
     }
 
     private fun saveTrains(timetable: LineTimetable, versionId: Long) {

@@ -1,6 +1,7 @@
 package com.kitoha.moonroute.busdata
 
 import com.kitoha.moonroute.meeting.DayType
+import com.kitoha.moonroute.timetable.PastTimetableCleaner
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
@@ -13,7 +14,11 @@ private const val BUS_SOURCE = "서울특별시 노선정보조회 서비스"
 private const val BATCH_SIZE = 1_000
 
 @Repository
-class BusTimetableStore(private val jdbc: JdbcTemplate, private val client: JdbcClient) {
+class BusTimetableStore(
+    private val jdbc: JdbcTemplate,
+    private val client: JdbcClient,
+    private val pastTimetables: PastTimetableCleaner,
+) {
     fun activeRouteCounts(): Map<DayType, Int> = client
         .sql(
             """
@@ -48,6 +53,7 @@ class BusTimetableStore(private val jdbc: JdbcTemplate, private val client: Jdbc
                 }
             },
         )
+        pastTimetables.keepOnlyLatestPast(BUS_LINE, loadedAt)
     }
 
     private fun retireSameDate(timetable: BusTimetable) {

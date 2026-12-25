@@ -8,7 +8,9 @@ import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.transaction.annotation.Transactional
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -61,6 +63,45 @@ class TimetableStoreTest(@Autowired private val store: TimetableStore, @Autowire
     }
 
     @Test
+    fun keepsOnlyTheLatestReplacedTimetable() {
+        saveStations()
+
+        repeat(4) { load("2026-12-01", on = "2026-12-20") }
+
+        assertEquals(listOf("2026-12-01 ACTIVE", "2026-12-01 RETIRED"), versions())
+        assertEquals(6, count("select count(*) from train"))
+        assertEquals(12, count("select count(*) from train_stop"))
+    }
+
+    @Test
+    fun keepsTimetablesOfMeetingsThatAreStillOpen() {
+        saveStations()
+        listOf("2026-10-01", "2026-11-01", "2026-12-01", "2026-12-18", "2026-12-19", "2027-01-01")
+            .forEach { load(it, on = "2026-12-20") }
+
+        assertEquals(
+            listOf(
+                "2026-11-01 ACTIVE",
+                "2026-12-01 ACTIVE",
+                "2026-12-18 ACTIVE",
+                "2026-12-19 ACTIVE",
+                "2027-01-01 ACTIVE",
+            ),
+            versions(),
+        )
+    }
+
+    @Test
+    fun keepsTimetablesOfOtherLines() {
+        saveStations()
+        store.activate(timetable(MetroLine.SHINBUNDANG, train("1", stop("강남", "24:10"))), Clock.systemUTC())
+
+        repeat(3) { load("2026-12-01", on = "2026-12-20") }
+
+        assertEquals(1, count("select count(*) from timetable_version where line = '신분당선'"))
+    }
+
+    @Test
     fun savingStationsTwiceUpdatesThemInPlace() {
         saveStations()
         saveStations()
@@ -69,6 +110,18 @@ class TimetableStoreTest(@Autowired private val store: TimetableStore, @Autowire
         assertEquals(2, count("select count(*) from transfer"))
         assertNull(store.activeTrainCount(MetroLine.LINE_2))
     }
+
+    private fun load(effectiveFrom: String, on: String) = store.activate(
+        timetable(MetroLine.LINE_2, lastTrain).copy(baseDate = LocalDate.parse(effectiveFrom)),
+        Clock.fixed(Instant.parse("${on}T03:00:00Z"), ZoneOffset.UTC),
+    )
+
+    private fun versions(): List<String> = jdbc
+        .sql(
+            "select effective_from || ' ' || status from timetable_version where line = '2호선' order by effective_from, status",
+        ).query(String::class.java)
+        .list()
+        .filterNotNull()
 
     private fun saveStations() = store.saveStations(stations, TransferPlanner.plan(stations, emptyList()))
 

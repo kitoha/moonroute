@@ -1,5 +1,6 @@
 package com.kitoha.moonroute.busdata
 
+import com.kitoha.moonroute.timetable.PastTimetableCleaner
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
@@ -12,7 +13,11 @@ private const val SECTION_SOURCE = "서울시 버스노선별 정류장 구간�
 private const val SECTION_BATCH_SIZE = 5_000
 
 @Repository
-class BusSectionTimeStore(private val jdbc: JdbcTemplate, private val client: JdbcClient) {
+class BusSectionTimeStore(
+    private val jdbc: JdbcTemplate,
+    private val client: JdbcClient,
+    private val pastTimetables: PastTimetableCleaner,
+) {
     fun activeRouteCount(): Int = client
         .sql(
             """
@@ -78,5 +83,6 @@ class BusSectionTimeStore(private val jdbc: JdbcTemplate, private val client: Jd
                     it,
                 )
             }
+        pastTimetables.keepOnlyLatestPast(SECTION_LINE, loadedAt)
     }
 }
