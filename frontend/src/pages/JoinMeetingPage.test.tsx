@@ -96,6 +96,11 @@ test.each([
     message: /1분 뒤에/,
   },
   {
+    name: 'calculations are crowded',
+    response: () => problem(503, 'CALCULATION_BUSY'),
+    message: /계산이 몰려/,
+  },
+  {
     name: 'the input is rejected',
     response: () => problem(400, 'INVALID_REQUEST'),
     message: /다시 확인해 주세요/,

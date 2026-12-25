@@ -1,5 +1,7 @@
 package com.kitoha.moonroute.meeting
 
+import com.kitoha.moonroute.error.ApiException
+import com.kitoha.moonroute.error.ErrorCode
 import com.kitoha.moonroute.lasttrain.LastTrainCalculator
 import com.kitoha.moonroute.lasttrain.LastTrainQuery
 import com.kitoha.moonroute.lasttrain.LastTrainResult
@@ -10,25 +12,37 @@ import org.springframework.stereotype.Component
 import java.time.Duration
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 private const val OWN_PACKAGE = "com.kitoha.moonroute."
 private const val MAX_LOGGED_CAUSES = 5
 private const val MAX_LOGGED_FRAMES = 10
+private val RETRY_AFTER_BUSY = Duration.ofSeconds(10)
 
 @Component
 class TimeLimitedLastTrain(
     private val calculator: LastTrainCalculator,
     @Value("\${moonroute.last-train.time-limit}") private val timeLimit: Duration,
     @Value("\${moonroute.last-train.preparation-limit}") private val preparationLimit: Duration,
+    @Value("\${moonroute.last-train.max-concurrent}") private val maxConcurrent: Int,
+    @Value("\${moonroute.last-train.waiting-limit}") private val waitingLimit: Duration,
 ) {
-    private val executor = Executors.newVirtualThreadPerTaskExecutor()
+    init {
+        require(maxConcurrent > 0) { "LAST_TRAIN_MAX_CONCURRENT must be positive, but is $maxConcurrent" }
+    }
+
+    private val seats = Semaphore(maxConcurrent, true)
+    private val preparing = Executors.newVirtualThreadPerTaskExecutor()
+    private val calculating =
+        Executors.newFixedThreadPool(maxConcurrent, Thread.ofPlatform().name("last-train-", 1).daemon().factory())
 
     fun calculate(query: LastTrainQuery): LastTrainResult = try {
-        val calculation = runWithin(preparationLimit, "preparation") { calculator.prepare(query) }
-        normalize(runWithin(timeLimit, "calculation", calculation))
+        val calculation = preparing.runWithin(preparationLimit, "preparation") { calculator.prepare(query) }
+        normalize(inTurn { calculating.runWithin(timeLimit, "calculation", calculation) })
     } catch (_: TimeoutException) {
         withoutRoute(ParticipantStatus.FAILED)
     } catch (exception: ExecutionException) {
@@ -39,8 +53,20 @@ class TimeLimitedLastTrain(
         withoutRoute(ParticipantStatus.FAILED)
     }
 
-    private fun <T> runWithin(limit: Duration, step: String, action: () -> T): T {
-        val running = executor.submit(Callable { action() })
+    private fun <T> inTurn(action: () -> T): T {
+        if (!seats.tryAcquire(waitingLimit.toNanos(), TimeUnit.NANOSECONDS)) {
+            log.warn("Last train calculation waited over {} for its turn", waitingLimit)
+            throw ApiException(ErrorCode.CALCULATION_BUSY, RETRY_AFTER_BUSY)
+        }
+        return try {
+            action()
+        } finally {
+            seats.release()
+        }
+    }
+
+    private fun <T> ExecutorService.runWithin(limit: Duration, step: String, action: () -> T): T {
+        val running = submit(Callable { action() })
         return try {
             running.get(limit.toNanos(), TimeUnit.NANOSECONDS)
         } catch (exception: TimeoutException) {
@@ -53,7 +79,8 @@ class TimeLimitedLastTrain(
 
     @PreDestroy
     fun stop() {
-        executor.shutdownNow()
+        preparing.shutdownNow()
+        calculating.shutdownNow()
     }
 
     private fun normalize(result: LastTrainResult): LastTrainResult = when {
