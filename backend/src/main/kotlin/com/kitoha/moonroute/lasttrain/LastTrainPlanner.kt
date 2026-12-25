@@ -41,12 +41,15 @@ class LastTrainPlanner(
         val byRail = rail.plan(place, home).toLastTrainPlan()
         if (bus == null || byRail.status == ParticipantStatus.WALKABLE) return byRail
 
-        val journeys = bus.journeysHome(place, home, rail.walksAround(place), rail.walksAround(home))
+        val walksFromPlace = rail.walksAround(place)
+        if (walksFromPlace.isEmpty() && !bus.departsNear(place)) return LastTrainPlan(ParticipantStatus.UNSUPPORTED)
+
+        val journeys = bus.journeysHome(place, home, walksFromPlace, rail.walksAround(home))
         return when {
             byRail.status == ParticipantStatus.DONE -> byRail.copy(laterByBus = laterByBus(journeys, byRail))
             journeys.isNotEmpty() -> choose(ParticipantStatus.DONE, journeys)
             byRail.status == ParticipantStatus.PARTIAL -> byRail
-            else -> partialPlan(bus, place, home) ?: byRail.copy(status = statusWithoutRoute(bus, place, home))
+            else -> partialPlan(bus, place, home) ?: byRail.copy(status = statusWithoutRoute(home))
         }
     }
 
@@ -67,11 +70,8 @@ class LastTrainPlanner(
                 ?.let { choose(ParticipantStatus.PARTIAL, it, target.roundedMeters) }
         }
 
-    private fun statusWithoutRoute(bus: BusJourneyPlanner, place: GeoPoint, home: GeoPoint): ParticipantStatus {
-        val canLeave = rail.walksAround(place).isNotEmpty() || bus.departsNear(place)
-        val hasStationNearHome = rail.stationsNearHome(home).isNotEmpty()
-        return if (canLeave && hasStationNearHome) ParticipantStatus.NO_ROUTE else ParticipantStatus.UNSUPPORTED
-    }
+    private fun statusWithoutRoute(home: GeoPoint): ParticipantStatus =
+        if (rail.stationsNearHome(home).isEmpty()) ParticipantStatus.UNSUPPORTED else ParticipantStatus.NO_ROUTE
 
     private fun choose(
         status: ParticipantStatus,

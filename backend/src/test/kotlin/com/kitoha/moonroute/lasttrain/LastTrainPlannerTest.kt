@@ -2,6 +2,8 @@ package com.kitoha.moonroute.lasttrain
 
 import com.kitoha.moonroute.meeting.ParticipantStatus
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertTimeoutPreemptively
+import java.time.Duration
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -248,6 +250,28 @@ class LastTrainPlannerTest {
         assertEquals(3_000, plan.remainingMeters)
         assertEquals(sec("23:00"), plan.recommended?.leaveBySec)
         assertEquals(sec("23:40"), plan.recommended?.homeSec)
+    }
+
+    @Test
+    fun answersUnsupportedWithoutSearchingWhenNothingLeavesNearPlace() {
+        val stations = (0 until 500).map { RailStation(it + 1L, "1", "역$it", pointAt(100 + it * 0.008), true) }
+        val trains = (0 until 200).map { train ->
+            stations.map { TrainStop(it.id, null, sec("20:00") + train * 60 + it.id.toInt()) }
+        }
+        val farBus = assertNotNull(busRoute("마을01", 10, 5, listOf(Stop(50.0, "23:00"), Stop(52.0, "23:05"))))
+        val planner = LastTrainPlanner(RailNetwork(stations, emptyList(), trains), listOf(farBus))
+
+        val plan = assertTimeoutPreemptively(Duration.ofSeconds(1)) { planner.plan(pointAt(0.0), pointAt(102.0)) }
+
+        assertEquals(LastTrainPlan(ParticipantStatus.UNSUPPORTED), plan)
+    }
+
+    @Test
+    fun walksHomeEvenWhenNothingLeavesNearPlace() {
+        val city = City()
+        city.bus("마을01", 10, 5, Stop(50.0, "23:00"), Stop(52.0, "23:05"))
+
+        assertEquals(LastTrainPlan(ParticipantStatus.WALKABLE), city.plan(0.0, 1.4))
     }
 
     @Test
