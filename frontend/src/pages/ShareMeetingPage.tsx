@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { DayType, Meeting } from '../api/meetings'
-import { primaryButton, smallButton } from '../components/buttonStyles'
+import { outlineButton, primaryButton, smallButton } from '../components/buttonStyles'
 import { ClockIcon, CloseIcon, CopyIcon, MoonIcon, ShareIcon } from '../components/icons'
 import { LinkFeedback } from '../components/LinkFeedback'
 import { LoadingScreen } from '../components/LoadingScreen'
@@ -104,6 +104,9 @@ function ShareMeeting({ meeting }: { meeting: Meeting }) {
               복사
             </button>
           )}
+          <Link to={`/m/${meeting.code}/join`} viewTransition className={outlineButton}>
+            나도 집 입력하기
+          </Link>
         </div>
       </main>
     </>

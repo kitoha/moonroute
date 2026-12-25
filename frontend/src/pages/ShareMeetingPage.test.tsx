@@ -38,6 +38,15 @@ test('shows the meeting and how long the link works', async () => {
   expect(screen.getByText('링크는 모임 날짜 이틀 뒤까지 열려요.')).toBeInTheDocument()
 })
 
+test('leads the host to enter their own home', async () => {
+  stubNavigator()
+  await openSharePage()
+  expect(screen.getByRole('link', { name: '나도 집 입력하기' })).toHaveAttribute(
+    'href',
+    '/m/k3x9q2ab/join',
+  )
+})
+
 test('hides the share button where sharing is not supported', async () => {
   stubNavigator()
   await openSharePage()
