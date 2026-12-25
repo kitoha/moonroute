@@ -6,8 +6,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.charset.Charset
 import java.nio.file.Path
 import java.time.LocalDate
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -66,6 +68,106 @@ class TimetableReadersTest {
         assertEquals(setOf(DayType.SATURDAY, DayType.HOLIDAY), uijeongbu.trains.first().dayTypes)
         assertEquals(listOf(false, true), uijeongbu.trains.map { it.corrected })
         assertEquals(clock("24:09"), uijeongbu.trains.last().stops.last().arrivalSec)
+    }
+
+    @Test
+    fun readsOperatorTrainsWithTerminalArrival() {
+        directory.resolve("SHINBUNDANG_20261106_weekend_down.csv").writeText(
+            """
+            시발역,종착역,열차번호,신사,논현,신논현
+            신사,신논현,D001,23:58,24:00,24:01
+            신사,논현,D002,00:10,00:11,
+            논현,신논현,D003,,00:20:30,00:22:00
+            """.trimIndent(),
+            Charset.forName("MS949"),
+        )
+
+        val line = OperatorTimetableReader(directory).read().single()
+
+        assertEquals(MetroLine.SHINBUNDANG, line.line)
+        assertEquals(LocalDate.of(2026, 11, 6), line.baseDate)
+        assertTrue(line.trains.all { it.dayTypes == setOf(DayType.SATURDAY, DayType.HOLIDAY) })
+        assertEquals(
+            listOf(stop("신사", "23:58"), stop("논현", "24:00"), stop("신논현", null, "24:01")),
+            line.trains[0].stops,
+        )
+        assertEquals(listOf(stop("신사", "24:10"), stop("논현", null, "24:11")), line.trains[1].stops)
+        assertEquals(listOf("논현", "신논현"), line.trains[2].stops.map { it.stationName })
+    }
+
+    @Test
+    fun estimatesOperatorTerminalArrivalWhenOnlyTerminalNameIsKnown() {
+        directory.resolve("INCHEON_1_20250412_weekday_up.csv").writeText(
+            """
+            시발역,종착역,열차번호,임학,박촌,귤현,계양,아라
+            임학,아라,1308,23:50:00,23:52:00,23:54:00,23:57:00,24:03:00
+            임학,계양,1310,00:18:00,00:20:00,00:22:00,,
+            """.trimIndent(),
+            Charset.forName("MS949"),
+        )
+
+        val trains = OperatorTimetableReader(directory).read().single().trains
+
+        assertEquals(listOf(false, true), trains.map { it.corrected })
+        assertEquals(stop("귤현", "24:22"), trains[1].stops[2])
+        assertEquals(stop("계양", null, "24:25"), trains[1].stops[3])
+    }
+
+    @Test
+    fun rejectsOperatorFilesWithUnknownNameOrMixedBaseDates() {
+        val header = "시발역,종착역,열차번호,신사,논현"
+        val unknown = directory.resolve("shinbundang.csv").apply { writeText(header, Charset.forName("MS949")) }
+        assertFailsWith<IllegalArgumentException> { OperatorTimetableReader(directory).read() }
+
+        unknown.deleteExisting()
+        directory.resolve("SHINBUNDANG_20261106_weekday_up.csv").writeText(header, Charset.forName("MS949"))
+        directory.resolve("SHINBUNDANG_20260601_weekend_up.csv").writeText(header, Charset.forName("MS949"))
+        assertFailsWith<IllegalArgumentException> { OperatorTimetableReader(directory).read() }
+    }
+
+    @Test
+    fun takesLine9FromNationalDataAndOperatorLinesFromOperatorFiles() {
+        val seoulMetro = directory.resolve("seoul.txt")
+        seoulMetro.writeText(
+            """
+            "고유번호","호선","역사코드","역사명","주중주말","방향","급행여부","열차코드","열차도착시간","열차출발시간","출발역","도착역"
+            1,"2","0222",강남,DAY,IN,"0",2001,"24:12:30","24:13:00",성수,삼성
+            2,"9","0925",신논현,END,UP,"0",9001,"23:13:30","23:14:00",중앙보훈병원,개화
+            """.trimIndent(),
+            Charset.forName("MS949"),
+        )
+        val national =
+            writeXlsx(
+                directory.resolve("national.xlsx"),
+                listOf(
+                    compact("C9001", "서울 도시철도 9호선", "휴일", "4125-신논현+4124-사평", "4125-23:07+4124-23:09"),
+                    compact("B001", "신분당선", "평일", "D04-신사+D05-논현", "D04-23:00+D05-23:02"),
+                    compact("I001", "인천지하철 1호선", "평일", "I110-계양+I111-귤현", "I110-23:00+I111-23:02"),
+                ),
+            )
+        directory.resolve("SHINBUNDANG_20261106_weekday_down.csv").writeText(
+            "시발역,종착역,열차번호,신사,논현\n신사,논현,D001,23:58,24:00",
+            Charset.forName("MS949"),
+        )
+
+        val timetables =
+            TimetableFiles(
+                seoulMetro = seoulMetro,
+                seoulMetroBaseDate = LocalDate.of(2026, 9, 1),
+                national = national,
+                operators = directory,
+                stations = directory,
+                transfers = directory,
+            ).readTimetables()
+
+        assertEquals(
+            listOf(MetroLine.LINE_2, MetroLine.LINE_9, MetroLine.SHINBUNDANG),
+            timetables.map { it.line },
+        )
+        val line9 = timetables[1].trains.single()
+        assertEquals(setOf(DayType.SATURDAY, DayType.HOLIDAY), line9.dayTypes)
+        assertEquals(clock("23:07"), line9.stops.first().departureSec)
+        assertEquals("D001", timetables[2].trains.single().trainNo)
     }
 
     @Test

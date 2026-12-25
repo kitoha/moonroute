@@ -10,9 +10,15 @@ data class TimetableFiles(
     val seoulMetro: Path,
     val seoulMetroBaseDate: LocalDate,
     val national: Path,
+    val operators: Path,
     val stations: Path,
     val transfers: Path,
-)
+) {
+    fun readTimetables(): List<LineTimetable> =
+        SeoulMetroTimetableReader(seoulMetro, seoulMetroBaseDate).read().filter { it.line != MetroLine.LINE_9 } +
+            NationalTimetableReader(national).read() +
+            OperatorTimetableReader(operators).read()
+}
 
 data class LineLoadReport(
     val line: MetroLine,
@@ -31,9 +37,7 @@ class TimetableLoader(private val store: TimetableStore) {
     fun load(files: TimetableFiles): List<LineLoadReport> {
         val locations = StationLocationReader(files.stations).read()
         val transfers = TransferPlanner.plan(locations, TransferWalkReader(files.transfers).read())
-        val timetables =
-            SeoulMetroTimetableReader(files.seoulMetro, files.seoulMetroBaseDate).read() +
-                NationalTimetableReader(files.national).read()
+        val timetables = files.readTimetables()
         val validator = TimetableValidator(locations)
         store.saveStations(locations, transfers)
         log.info("역 {}개, 환승 {}개 저장", locations.size, transfers.size)
