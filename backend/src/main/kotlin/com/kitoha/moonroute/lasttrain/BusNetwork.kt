@@ -34,6 +34,11 @@ class BusRoute private constructor(
     private val unknownSectionsBefore =
         sections.runningFold(0) { count, section -> if (section == null) count + 1 else count }.toIntArray()
 
+    private val runsInOrder =
+        calls.mapNotNull { it.lastDepartSec }.zipWithNext().all { (earlier, later) -> earlier <= later }
+
+    private val reachableLastSecBySeq: Map<Int, Int> = if (runsInOrder) emptyMap() else lastSecReachableFromStart()
+
     fun travelSec(from: BusCall, to: BusCall, departSec: Int): Int {
         val travel = travelFromStart[(departSec / 3_600).coerceIn(FIRST_BUS_HOUR, LAST_BUS_HOUR) - FIRST_BUS_HOUR]
         return travel[to.seq - firstSeq] - travel[from.seq - firstSeq]
@@ -41,10 +46,34 @@ class BusRoute private constructor(
 
     fun lastBoardSec(from: BusCall, to: BusCall): Int? {
         if (from.seq >= to.seq || crossesUnknownSection(from, to)) return null
+        val boardSec = if (runsInOrder) lastBoardSecInOrder(from, to) else lastBoardSecPassingEveryStop(from, to)
+        return boardSec?.takeIf { it >= FIRST_BUS_HOUR * 3_600 }
+    }
+
+    fun lastArriveSec(from: BusCall, to: BusCall, lastBoardSec: Int): Int? =
+        if (runsInOrder) to.lastDepartSec else lastBoardSec + travelSec(from, to, lastBoardSec)
+
+    private fun lastBoardSecInOrder(from: BusCall, to: BusCall): Int? {
         val leavesOrigin = from.lastDepartSec ?: return null
         val leavesTarget = to.lastDepartSec ?: return null
         return minOf(leavesOrigin, leavesTarget - travelSec(from, to, leavesOrigin))
-            .takeIf { it >= FIRST_BUS_HOUR * 3_600 }
+    }
+
+    private fun lastBoardSecPassingEveryStop(from: BusCall, to: BusCall): Int? {
+        val leavesOrigin = reachableLastSecBySeq[from.seq] ?: return null
+        if (to.seq !in reachableLastSecBySeq) return null
+        return calls
+            .filter { it.seq in from.seq..to.seq }
+            .mapNotNull { call -> reachableLastSecBySeq[call.seq]?.minus(travelSec(from, call, leavesOrigin)) }
+            .min()
+    }
+
+    private fun lastSecReachableFromStart(): Map<Int, Int> {
+        val start = calls.first()
+        val leavesStart = start.lastDepartSec ?: return emptyMap()
+        return calls.filterNot { crossesUnknownSection(start, it) }.mapNotNull { call ->
+            call.lastDepartSec?.let { call.seq to minOf(it, leavesStart + travelSec(start, call, leavesStart)) }
+        }.toMap()
     }
 
     private fun crossesUnknownSection(from: BusCall, to: BusCall) =

@@ -92,8 +92,21 @@ class BusRouteStopsTest {
     }
 
     @Test
+    fun keepsRouteWhoseLastTimesAreOutOfOrder() {
+        val stops =
+            assertIs<BusRouteStops.Usable>(
+                BusRouteStops.read(
+                    routes.getValue("2016").copy(lastDepartureFromOrigin = "20261223231000"),
+                    responseOf(body(":", "23:00", "22:50")),
+                ),
+            ).stops
+
+        assertEquals(listOf<Int?>(sec(23, 10), sec(23, 0), sec(22, 50)), stops.map { it.lastDepartureSec })
+    }
+
+    @Test
     fun excludesRouteThatCannotBeTrusted() {
-        assertExcluded("막차 시각 순서가 어긋남", body("22:00", "23:00", "22:50"))
+        assertExcluded("막차 시각이 12시간 이상 되돌아감", body("22:00", "03:59", "04:01"))
         assertExcluded("막차 시각이 없음", body(":", ":", ":"), routeLast = "")
         assertExcluded("탈 수 있는 정류장이 부족함", body("22:00"))
         assertExcluded("정류장 순서가 어긋남", body("22:00", "23:00").replace("\"seq\":\"2\"", "\"seq\":\"1\""))

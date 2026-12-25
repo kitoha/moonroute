@@ -33,7 +33,7 @@ class BusHop(
         val departSec =
             latestDepartures(arriveBySec).firstOrNull { it + route.travelSec(from, to, it) <= arriveBySec }
                 ?: return null
-        val atStopBySec = departSec - headwaySec - boardBufferSec
+        val atStopBySec = departSec - headwaySec * HEADWAYS_BEFORE_TRAIN - boardBufferSec
         if (departSec > lastBoardSec || atStopBySec + boardBufferSec < FIRST_BUS_HOUR * 3_600) return null
         return rideAt(departSec, atStopBySec)
     }
@@ -56,10 +56,11 @@ class BusHop(
 
     companion object {
         private const val MAX_HOUR_CORRECTIONS = 4
+        private const val HEADWAYS_BEFORE_TRAIN = 2
 
         fun between(route: BusRoute, from: BusCall, to: BusCall, boardBufferSec: Int): BusHop? {
             val lastBoardSec = route.lastBoardSec(from, to) ?: return null
-            val lastArriveSec = to.lastDepartSec ?: return null
+            val lastArriveSec = route.lastArriveSec(from, to, lastBoardSec) ?: return null
             return BusHop(route, from, to, lastBoardSec, lastArriveSec, boardBufferSec)
         }
     }

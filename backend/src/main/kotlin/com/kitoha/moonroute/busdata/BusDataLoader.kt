@@ -7,7 +7,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.time.Clock
 import java.time.LocalDate
 
-private const val MAX_EXCLUDED_RATIO = 0.2
+private const val MAX_EXCLUDED_RATIO = 0.05
 private const val MIN_REMAINING_RATIO = 0.8
 
 @Service
