@@ -137,6 +137,8 @@ class PlaceSearchApiTest(
             """{"query":""}""",
             """{"query":"$FIFTY_ONE_LETTERS"}""",
             """{"query":"강남\u0000"}""",
+            """{"query":"\u200B\u3164"}""",
+            """{"query":"강\u202E남"}""",
         ],
     )
     fun rejectsInvalidQuery(body: String) {

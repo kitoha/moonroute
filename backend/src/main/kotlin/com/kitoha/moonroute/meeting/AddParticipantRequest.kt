@@ -1,14 +1,14 @@
 package com.kitoha.moonroute.meeting
 
+import com.kitoha.moonroute.validation.VisibleText
 import jakarta.validation.Valid
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
-import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 
 class AddParticipantRequest(nickname: String, @field:Valid val home: HomeRequest) {
     @field:Size(min = 1, max = 20)
-    @field:Pattern(regexp = WITHOUT_CONTROL_CHARACTERS)
+    @field:VisibleText
     val nickname: String = nickname.trim()
 }
 
@@ -22,6 +22,6 @@ class HomeRequest(
     val lng: Double,
 ) {
     @field:Size(min = 1, max = 100)
-    @field:Pattern(regexp = WITHOUT_CONTROL_CHARACTERS)
+    @field:VisibleText
     val label: String = label.trim()
 }

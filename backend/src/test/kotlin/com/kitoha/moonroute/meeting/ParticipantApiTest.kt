@@ -154,6 +154,14 @@ class ParticipantApiTest(
         assertTrue(lastTrain.queries.isEmpty())
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["\u200B\u3164", "민\u202E지", "민\u200D지"])
+    fun rejectsNicknameAndHomeLabelWithInvisibleCharacters(text: String) {
+        assertProblem(add(body(nickname = text)), 400, "INVALID_REQUEST")
+        assertProblem(add(body(label = text)), 400, "INVALID_REQUEST")
+        assertTrue(lastTrain.queries.isEmpty())
+    }
+
     @Test
     fun rejectsThirtyFirstParticipantWithoutCalculating() {
         repeat(30) { addSuccessfully() }

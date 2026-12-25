@@ -1,15 +1,15 @@
 package com.kitoha.moonroute.meeting
 
+import com.kitoha.moonroute.validation.VisibleText
 import jakarta.validation.Valid
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
-import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 
 class CreateMeetingRequest(title: String, @field:Valid val place: PlaceRequest, val meetDate: LocalDate) {
     @field:Size(min = 1, max = 50)
-    @field:Pattern(regexp = WITHOUT_CONTROL_CHARACTERS)
+    @field:VisibleText
     val title: String = title.trim()
 }
 
@@ -23,6 +23,6 @@ class PlaceRequest(
     val lng: Double,
 ) {
     @field:Size(min = 1, max = 100)
-    @field:Pattern(regexp = WITHOUT_CONTROL_CHARACTERS)
+    @field:VisibleText
     val name: String = name.trim()
 }
