@@ -1,15 +1,23 @@
 package com.kitoha.moonroute.lasttrain
 
-data class Boarding(val first: Ride, val last: Ride, val next: Boarding?, val homeSec: Int) {
-    val departSec: Int get() = first.departSec
-    private val trainCount: Int = 1 + (next?.trainCount ?: 0)
+data class RideHome(val ride: BusRide, val homeSec: Int)
 
-    infix fun isNoWorseThan(other: Boarding): Boolean = arrivalThenFewestTrains.compare(this, other) <= 0
+data class Boarding(
+    val first: Ride,
+    val last: Ride,
+    val next: Boarding?,
+    val homeSec: Int,
+    val busHome: BusRide? = null,
+) {
+    val departSec: Int get() = first.departSec
+    val rideCount: Int = 1 + (next?.rideCount ?: 0) + (if (busHome == null) 0 else 1)
+
+    infix fun isNoWorseThan(other: Boarding): Boolean = arrivalThenFewestRides.compare(this, other) <= 0
 
     fun chain(): List<Boarding> = generateSequence(this) { it.next }.toList()
 
     companion object {
-        val arrivalThenFewestTrains = compareBy<Boarding> { it.homeSec }.thenBy { it.trainCount }
+        val arrivalThenFewestRides = compareBy<Boarding> { it.homeSec }.thenBy { it.rideCount }
     }
 }
 
@@ -18,7 +26,10 @@ class BackwardSearch(
     private val transferBufferSec: Int,
     private val earliestDepartSec: Int,
 ) {
-    fun boardingsTo(homeWalks: List<Walk>): List<List<Boarding>> {
+    fun boardingsTo(
+        homeWalks: List<Walk>,
+        busHomeFrom: (station: Int, arriveSec: Int) -> RideHome? = { _, _ -> null },
+    ): List<List<Boarding>> {
         val walkHomeSec = arrayOfNulls<Int>(network.stations.size)
         homeWalks.forEach { walkHomeSec[it.station] = it.walkSec }
         val onBoard = arrayOfNulls<Boarding>(network.trainCount)
@@ -27,7 +38,9 @@ class BackwardSearch(
 
         for (ride in network.ridesFromLatest) {
             if (ride.departSec < earliestDepartSec) break
-            val best = bestAfter(ride, walkHomeSec[ride.to], onBoard[ride.train], connections[ride.to]) ?: continue
+            val busHome = busHomeFrom(ride.to, ride.arriveSec)
+            val best =
+                bestAfter(ride, walkHomeSec[ride.to], busHome, onBoard[ride.train], connections[ride.to]) ?: continue
             onBoard[ride.train] = best
             if (isDominated(boardings[ride.from], best)) continue
             boardings[ride.from] += best
@@ -42,13 +55,15 @@ class BackwardSearch(
     private fun bestAfter(
         ride: Ride,
         walkHomeSec: Int?,
+        busHome: RideHome?,
         stayingOn: Boarding?,
         connections: ConnectionProfile,
     ): Boarding? {
         val walkingHome = walkHomeSec?.let { Boarding(ride, ride, null, ride.arriveSec + it) }
+        val byBus = busHome?.let { Boarding(ride, ride, null, it.homeSec, it.ride) }
         val staying = stayingOn?.copy(first = ride)
         val changing = connections.earliestHomeAfter(ride.arriveSec)?.let { Boarding(ride, ride, it, it.homeSec) }
-        return listOfNotNull(walkingHome, staying, changing).minWithOrNull(Boarding.arrivalThenFewestTrains)
+        return listOfNotNull(walkingHome, staying, changing, byBus).minWithOrNull(Boarding.arrivalThenFewestRides)
     }
 
     private fun isDominated(boardings: List<Boarding>, candidate: Boarding): Boolean =

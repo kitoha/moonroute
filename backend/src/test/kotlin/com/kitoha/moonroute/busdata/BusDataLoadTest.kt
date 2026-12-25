@@ -54,7 +54,12 @@ class BusDataLoadTest(
         val report = loader.load()
 
         assertEquals(
-            LoadReport(true, emptyList(), listOf(LoadedDay(DayType.WEEKDAY, 4, 0, emptyList())), nightRouteCount = 1),
+            LoadReport(
+                true,
+                emptyList(),
+                listOf(LoadedDay(DayType.WEEKDAY, 4, 0, 0, emptyList())),
+                nightRouteCount = 1,
+            ),
             report,
         )
         assertEquals(emptyList(), api.calls)
@@ -112,6 +117,28 @@ class BusDataLoadTest(
         assertFalse(report.loaded)
         assertEquals(listOf("덜 받은 노선: WEEKDAY 1개"), report.problems)
         assertEquals(0, count("select count(*) from timetable_version"))
+    }
+
+    @Test
+    fun loadsOnlyReceivedRoutesWhenMissingIsAllowed() {
+        collect(limit = 3)
+
+        val report = loader.load(allowMissing = true)
+
+        assertTrue(report.loaded)
+        assertEquals(listOf(3, 1), report.days.single().let { listOf(it.routeCount, it.missingRouteCount) })
+        assertEquals(
+            listOf("146", "2016", "9401", "N13"),
+            texts("select name from bus_route order by name collate \"C\""),
+        )
+    }
+
+    @Test
+    fun rejectsWhenNoRouteIsReceivedEvenIfMissingIsAllowed() {
+        api.answer = { if (it == ROUTE_LIST_CALL) recordedAnswer(it) else BusApiReply.Failed("오류") }
+        collect()
+
+        assertEquals(listOf("덜 받은 노선: WEEKDAY 4개"), loader.load(allowMissing = true).problems)
     }
 
     @Test
@@ -214,6 +241,13 @@ class BusDataLoadTest(
             status { isConflict() }
             jsonPath("$.loaded") { value(false) }
             jsonPath("$.problems[0]") { value("받은 원본이 없음") }
+        }
+        collect(limit = 3)
+        mockMvc.post("/internal/bus-data/load?allowMissing=true") {
+            header("X-Admin-Token", TEST_ADMIN_TOKEN)
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.days[0].missingRouteCount") { value(1) }
         }
         collect()
         mockMvc.post("/internal/bus-data/load") { header("X-Admin-Token", TEST_ADMIN_TOKEN) }.andExpect {

@@ -7,7 +7,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.time.Clock
 import java.time.LocalDate
 
-private const val MAX_EXCLUDED_RATIO = 0.05
+private const val MAX_EXCLUDED_RATIO = 0.2
 private const val MIN_REMAINING_RATIO = 0.8
 
 @Service
@@ -27,17 +27,21 @@ class BusDataLoader(
         val startedOn: LocalDate,
     ) {
         val daytimeRoutes = routes.filter { it.hasStopTimes }
-        val missingCount = daytimeRoutes.count { it.id !in receivedIds }
+        val receivedRoutes = daytimeRoutes.filter { it.id in receivedIds }
+        val missingCount = daytimeRoutes.size - receivedRoutes.size
+
+        fun isTooIncomplete(allowMissing: Boolean) = missingCount > 0 && (!allowMissing || receivedRoutes.isEmpty())
     }
 
     private data class ParsedDay(
         val dayType: DayType,
         val stopsByRoute: Map<String, List<BusRouteStop>>,
         val excluded: List<ExcludedRoute>,
+        val missingCount: Int,
     )
 
-    fun load(): LoadReport = lock.withLock {
-        loadLocked().also {
+    fun load(allowMissing: Boolean = false): LoadReport = lock.withLock {
+        loadLocked(allowMissing).also {
             if (it.loaded) {
                 log.info("버스 적재: {}", it.days.map { day -> "${day.dayType} ${day.routeCount}개" })
             } else {
@@ -46,9 +50,9 @@ class BusDataLoader(
         }
     }
 
-    private fun loadLocked(): LoadReport {
+    private fun loadLocked(allowMissing: Boolean): LoadReport {
         val collections = DayType.entries.mapNotNull(::collectionOf)
-        val collectionProblems = problemsOf(collections)
+        val collectionProblems = problemsOf(collections, allowMissing)
         if (collectionProblems.isNotEmpty()) return LoadReport(false, collectionProblems, emptyList(), 0)
 
         val days = collections.map(::parse)
@@ -79,23 +83,23 @@ class BusDataLoader(
         )
     }
 
-    private fun problemsOf(collections: List<Collection>): List<String> {
+    private fun problemsOf(collections: List<Collection>, allowMissing: Boolean): List<String> {
         if (collections.isEmpty()) return listOf("받은 원본이 없음")
         return collections.filter { it.daytimeRoutes.isEmpty() }.map { "노선 목록에 서울 노선이 없음: ${it.dayType}" } +
-            collections.filter { it.missingCount > 0 }.map { "덜 받은 노선: ${it.dayType} ${it.missingCount}개" }
+            collections.filter { it.isTooIncomplete(allowMissing) }.map { "덜 받은 노선: ${it.dayType} ${it.missingCount}개" }
     }
 
     private fun parse(collection: Collection): ParsedDay {
         val stopsByRoute = linkedMapOf<String, List<BusRouteStop>>()
         val excluded = mutableListOf<ExcludedRoute>()
-        collection.daytimeRoutes.forEach { route ->
+        collection.receivedRoutes.forEach { route ->
             val response = responseOf(checkNotNull(raw.routeStops(route.id, collection.dayType)))
             when (val stops = BusRouteStops.read(route, response)) {
                 is BusRouteStops.Usable -> stopsByRoute[route.id] = stops.stops
                 is BusRouteStops.Excluded -> excluded += ExcludedRoute(route.id, route.name, stops.reason)
             }
         }
-        return ParsedDay(collection.dayType, stopsByRoute, excluded)
+        return ParsedDay(collection.dayType, stopsByRoute, excluded, collection.missingCount)
     }
 
     private fun problemsOf(day: ParsedDay, previousCount: Int?): List<String> {
@@ -117,6 +121,7 @@ class BusDataLoader(
     private fun summaryOf(day: ParsedDay) = LoadedDay(
         dayType = day.dayType,
         routeCount = day.stopsByRoute.size,
+        missingRouteCount = day.missingCount,
         stopsWithoutLastDeparture = day.stopsByRoute.values.sumOf { stops ->
             stops.count { it.lastDepartureSec == null }
         },
