@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RestController
 
 @RestController
 @RequestMapping("/api/places")
-class PlaceController(private val stations: StationSearch) {
+class PlaceController(private val places: PlaceSearch) {
     @GetMapping("/search")
     fun search(@RequestParam("q") @Size(min = 1, max = 50) query: String): PlaceSearchResponse =
-        PlaceSearchResponse(stations.search(query))
+        PlaceSearchResponse(places.search(query))
 }

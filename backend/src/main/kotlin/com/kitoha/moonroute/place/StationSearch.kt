@@ -5,7 +5,6 @@ import com.kitoha.moonroute.timetable.metersBetween
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 
-private const val MAX_PLACES = 10
 private const val SAME_STATION_METERS = 700.0
 
 @Repository
@@ -20,7 +19,6 @@ class StationSearch(private val jdbc: JdbcClient) {
             .values
             .flatMap(::splitByLocation)
             .sortedWith(closestMatchFirst(keyword))
-            .take(MAX_PLACES)
             .map(::toPlace)
     }
 
