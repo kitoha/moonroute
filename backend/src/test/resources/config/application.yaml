@@ -1,0 +1,3 @@
+moonroute:
+  rate-limit:
+    enabled: false

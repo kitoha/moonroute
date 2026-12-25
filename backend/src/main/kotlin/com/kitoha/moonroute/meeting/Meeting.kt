@@ -14,7 +14,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 private const val DAYS_UNTIL_LINK_CLOSES = 3L
-private val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
+internal val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
 
 @Entity
 @Table(name = "meeting")
@@ -37,4 +37,6 @@ class Meeting(
     val createdAt: Instant? = null
 
     val expiresAt: Instant = meetDate.plusDays(DAYS_UNTIL_LINK_CLOSES).atStartOfDay(SEOUL).toInstant()
+
+    fun isExpiredAt(now: Instant): Boolean = !now.isBefore(expiresAt)
 }

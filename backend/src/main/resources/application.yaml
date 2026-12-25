@@ -10,7 +10,23 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/moonroute}
     username: ${DB_USERNAME:moonroute}
     password: ${DB_PASSWORD:moonroute}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+moonroute:
+  last-train:
+    time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
+  admin-token: ${ADMIN_TOKEN:}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    trusted-proxy-count: ${TRUSTED_PROXY_COUNT:0}
+  bus-data:
+    base-url: ${BUS_API_BASE_URL:http://ws.bus.go.kr}
+    service-key: ${DATA_GO_KR_KEY:}
+    connect-timeout: 3s
+    read-timeout: 10s
+    retry-delay: 500ms
