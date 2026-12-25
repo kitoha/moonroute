@@ -26,7 +26,7 @@ test('links every start button to the meeting form', () => {
 
 test('does not promise features that do not exist', () => {
   renderApp('/')
-  expect(document.body).not.toHaveTextContent(/카카오톡|실시간|개인정보 처리방침|서버에 연결/)
+  expect(document.body).not.toHaveTextContent(/카카오톡|실시간|서버에 연결/)
 })
 
 test('returns home from an unknown address', async () => {

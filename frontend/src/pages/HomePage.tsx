@@ -128,9 +128,16 @@ export function HomePage() {
           막차 시각은 공공 교통 데이터를 바탕으로 계산한 참고값이에요. 출발 전에 지도 앱에서 한 번
           더 확인하세요. 지하철과 서울 버스 일부로 계산해요.
         </p>
-        <p className="border-surface-strong border-t pt-4 text-ink-faint text-xs">
-          © 2026 moonroute
-        </p>
+        <div className="flex items-center justify-between border-surface-strong border-t pt-1 text-xs">
+          <p className="text-ink-faint">© 2026 moonroute</p>
+          <Link
+            to="/privacy"
+            viewTransition
+            className="flex min-h-11 items-center font-semibold text-ink-soft"
+          >
+            개인정보 처리방침
+          </Link>
+        </div>
       </footer>
     </>
   )
