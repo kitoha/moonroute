@@ -215,5 +215,8 @@ function joinFailureMessage(error: Error) {
   if (error instanceof ApiError && error.status === 400) {
     return '입력한 내용을 다시 확인해 주세요.'
   }
+  if (error instanceof ApiError && error.status === 503) {
+    return '지금 막차 계산이 몰려 있어요. 잠시 뒤에 다시 시도해 주세요.'
+  }
   return '막차를 계산하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'
 }

@@ -163,7 +163,13 @@ class PlannerLoadingTest {
             override fun load(versionIds: List<Long>, dayType: DayType) = emptyList<BusRoute>()
         }
         val planners = LastTrainPlannerProvider(networks, buses, loadingLimit)
-        val lastTrain = TimeLimitedLastTrain(TimetableLastTrainCalculator(planners), timeLimit, preparationLimit)
+        val lastTrain = TimeLimitedLastTrain(
+            TimetableLastTrainCalculator(planners),
+            timeLimit,
+            preparationLimit,
+            maxConcurrent = 3,
+            waitingLimit = Duration.ofSeconds(5),
+        )
         stopActions += planners::stop
         stopActions += lastTrain::stop
         return lastTrain
