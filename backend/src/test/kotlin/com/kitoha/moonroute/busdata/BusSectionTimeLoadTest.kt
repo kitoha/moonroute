@@ -73,6 +73,16 @@ class BusSectionTimeLoadTest(
     }
 
     @Test
+    fun keepsOnlyTheLatestReplacedVersion() {
+        saveRouteList()
+
+        repeat(4) { loader.load(file(row("20261213", routeId, 1, 1, 2, 23 to 100))) }
+
+        assertEquals(listOf("ACTIVE", "RETIRED"), texts("select status from timetable_version order by status"))
+        assertEquals(2, texts("select hour::text from bus_section_time").size)
+    }
+
+    @Test
     fun usesStopsOfTheLatestDayWhenRouteChanged() {
         saveRouteList()
 
