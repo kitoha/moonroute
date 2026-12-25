@@ -21,6 +21,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -40,6 +41,8 @@ class ExpiredMeetingEraseTest(
     @Autowired private val jdbc: JdbcClient,
     @Autowired private val clock: AdjustableClock,
 ) {
+    private val background = Executor { Thread.startVirtualThread(it) }
+
     @BeforeEach
     fun reset() {
         jdbc.sql("delete from participant").update()
@@ -133,7 +136,9 @@ class ExpiredMeetingEraseTest(
             assertNotNull(
                 transaction.execute {
                     meetings.findLockedByCode("aaaaaaaa")
-                    List(2) { CompletableFuture.supplyAsync { eraser.erase() } }.also { waitUntilBlocked(sessions = 2) }
+                    List(2) {
+                        CompletableFuture.supplyAsync({ eraser.erase() }, background)
+                    }.also { waitUntilBlocked(sessions = 2) }
                 },
             )
 
@@ -162,7 +167,7 @@ class ExpiredMeetingEraseTest(
             assertNotNull(
                 transaction.execute {
                     val locked = assertNotNull(meetings.findLockedByCode("aaaaaaaa"))
-                    val erasing = CompletableFuture.supplyAsync { eraser.erase() }
+                    val erasing = CompletableFuture.supplyAsync({ eraser.erase() }, background)
                     waitUntilBlocked(sessions = 1)
                     participants.saveAndFlush(participantOf(locked))
                     erasing
