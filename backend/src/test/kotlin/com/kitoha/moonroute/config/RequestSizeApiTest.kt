@@ -32,7 +32,10 @@ private const val LIMIT = 16 * 1024
 private const val FRONTEND = "https://moonroute.example"
 
 @Import(TestcontainersConfiguration::class, RequestSizeApiTest.CrossOriginFilter::class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = ["moonroute.cors.allowed-origins=$FRONTEND"],
+)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class RequestSizeApiTest(@LocalServerPort private val port: Int) {
     private val http = HttpClient.newHttpClient()
