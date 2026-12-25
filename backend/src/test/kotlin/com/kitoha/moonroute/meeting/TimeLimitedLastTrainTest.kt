@@ -114,7 +114,7 @@ class TimeLimitedLastTrainTest {
             object : LastTrainCalculator {
                 override fun calculate(query: LastTrainQuery) = answer(query)
             }
-        val lastTrain = TimeLimitedLastTrain(calculator, timeLimit)
+        val lastTrain = TimeLimitedLastTrain(calculator, timeLimit, preparationLimit = Duration.ofSeconds(5))
         return try {
             lastTrain.calculate(query)
         } finally {

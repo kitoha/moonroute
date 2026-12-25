@@ -9,6 +9,7 @@ import com.kitoha.moonroute.lasttrain.LegType
 import com.kitoha.moonroute.lasttrain.RailNetworkRepository
 import com.kitoha.moonroute.meeting.DayType
 import com.kitoha.moonroute.meeting.ParticipantStatus
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.beans.factory.annotation.Autowired
@@ -16,7 +17,6 @@ import org.springframework.boot.DefaultApplicationArguments
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
 import org.springframework.jdbc.core.simple.JdbcClient
-import org.springframework.transaction.annotation.Transactional
 import java.nio.charset.Charset
 import java.nio.file.Path
 import java.time.Instant
@@ -28,7 +28,6 @@ import kotlin.test.assertNull
 
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
-@Transactional
 class BusSectionTimeLoadTest(
     @Autowired private val loader: BusSectionTimeLoader,
     @Autowired private val raw: BusRawStore,
@@ -44,6 +43,11 @@ class BusSectionTimeLoadTest(
     private val target = BusStopLocation(3, "01003", "집 정류장", 37.55, 127.00)
     private val now = Instant.parse("2026-12-24T03:00:00Z")
     private val meetDate = LocalDate.of(2026, 12, 24)
+
+    @AfterEach
+    fun deleteTimetables() {
+        jdbc.sql("truncate station, timetable_version, bus_stop, bus_api_response cascade").update()
+    }
 
     @Test
     fun storesMedianOfObservedDaysForSeoulRoutesOnly() {

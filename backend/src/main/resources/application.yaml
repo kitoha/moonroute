@@ -20,6 +20,8 @@ spring:
 moonroute:
   last-train:
     time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
+    preparation-limit: 30s
+    loading-limit: 2m
   admin-token: ${ADMIN_TOKEN:}
   rate-limit:
     enabled: ${RATE_LIMIT_ENABLED:true}

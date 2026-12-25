@@ -22,24 +22,32 @@ private const val MAX_LOGGED_FRAMES = 10
 class TimeLimitedLastTrain(
     private val calculator: LastTrainCalculator,
     @Value("\${moonroute.last-train.time-limit}") private val timeLimit: Duration,
+    @Value("\${moonroute.last-train.preparation-limit}") private val preparationLimit: Duration,
 ) {
     private val executor = Executors.newVirtualThreadPerTaskExecutor()
 
-    fun calculate(query: LastTrainQuery): LastTrainResult {
-        val calculation = executor.submit(Callable { calculator.calculate(query) })
+    fun calculate(query: LastTrainQuery): LastTrainResult = try {
+        val calculation = runWithin(preparationLimit, "preparation") { calculator.prepare(query) }
+        normalize(runWithin(timeLimit, "calculation", calculation))
+    } catch (_: TimeoutException) {
+        withoutRoute(ParticipantStatus.FAILED)
+    } catch (exception: ExecutionException) {
+        logWithoutMessage(exception.cause ?: exception)
+        withoutRoute(ParticipantStatus.FAILED)
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+        withoutRoute(ParticipantStatus.FAILED)
+    }
+
+    private fun <T> runWithin(limit: Duration, step: String, action: () -> T): T {
+        val running = executor.submit(Callable { action() })
         return try {
-            normalize(calculation.get(timeLimit.toNanos(), TimeUnit.NANOSECONDS))
-        } catch (_: TimeoutException) {
-            calculation.cancel(true)
-            log.warn("Last train calculation exceeded {}", timeLimit)
-            withoutRoute(ParticipantStatus.FAILED)
-        } catch (exception: ExecutionException) {
-            logWithoutMessage(exception.cause ?: exception)
-            withoutRoute(ParticipantStatus.FAILED)
-        } catch (_: InterruptedException) {
-            calculation.cancel(true)
-            Thread.currentThread().interrupt()
-            withoutRoute(ParticipantStatus.FAILED)
+            running.get(limit.toNanos(), TimeUnit.NANOSECONDS)
+        } catch (exception: TimeoutException) {
+            log.warn("Last train {} exceeded {}", step, limit)
+            throw exception
+        } finally {
+            running.cancel(true)
         }
     }
 
