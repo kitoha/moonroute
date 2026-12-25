@@ -107,15 +107,15 @@ export function PlaceCombobox({
       return null
     }
     if (!isKeywordSettled || search.isFetching) {
-      return '역을 찾는 중이에요'
+      return '역과 정류장을 찾는 중이에요'
     }
     if (search.isError) {
-      return '역을 검색하지 못했어요'
+      return '역과 정류장을 검색하지 못했어요'
     }
     if (places.length === 0) {
-      return '찾는 역이 없어요. 역 이름을 확인해 주세요'
+      return '찾는 곳이 없어요. 역이나 버스 정류장 이름을 확인해 주세요'
     }
-    return `역 ${places.length}개를 찾았어요. 목록에서 골라 주세요`
+    return `${places.length}곳을 찾았어요. 목록에서 골라 주세요`
   }
 
   const searchStatus = describeSearch()

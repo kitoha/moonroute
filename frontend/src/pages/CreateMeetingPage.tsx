@@ -94,7 +94,7 @@ export function CreateMeetingPage() {
           />
           <PlaceCombobox
             label="모임 장소"
-            placeholder="모임 근처 역 이름"
+            placeholder="모임 근처 역이나 버스 정류장"
             inputRef={placeInput}
             selectedPlace={place}
             onSelect={setPlace}

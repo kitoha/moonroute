@@ -31,6 +31,14 @@ const unsupportedSeoyeon = participantWith({
   status: 'UNSUPPORTED',
   ...withoutRoute,
 })
+const walkingHaneul = participantWith({
+  id: 'p-haneul',
+  nickname: '하늘',
+  homeLabel: '역삼동',
+  status: 'WALKABLE',
+  ...withoutRoute,
+})
+const walkingSora = { ...walkingHaneul, id: 'p-sora', nickname: '소라' }
 
 function meetingOf(...participants: Participant[]): Meeting {
   const calculated = participants.filter(({ deadlineAt }) => deadlineAt)
@@ -108,6 +116,46 @@ describe('headline', () => {
       expect(document.body).not.toHaveTextContent('모두')
     },
   )
+
+  test('leaves out people who can walk home', async () => {
+    serve(minji, jihun, walkingHaneul)
+    renderApp(viewWithoutHome)
+    expect(await headline()).toHaveTextContent(
+      '23:12에 일어나야 막차가 필요한 2명 모두 막차를 탈 수 있어요',
+    )
+    expect(screen.getByText('하늘 님은 걸어서 갈 수 있어서 빼고 계산했어요.')).toBeInTheDocument()
+    const row = await rowOf('역삼동')
+    expect(row.getByText('걸어서 갈 수 있어요')).toBeInTheDocument()
+    expect(row.queryByRole('link')).not.toBeInTheDocument()
+  })
+
+  test('tells walkers apart from people left out of the calculation', async () => {
+    serve(minji, unsupportedSeoyeon, walkingHaneul)
+    renderApp(viewWithoutHome)
+    expect(await headline()).toHaveTextContent('23:12 · 막차가 필요한 2명 중 1명 기준이에요')
+    expect(screen.getByText('서연 님은 막차를 계산하지 못해 빠졌어요.')).toBeInTheDocument()
+    expect(document.body).not.toHaveTextContent('모두')
+  })
+
+  test.each([
+    { participants: [walkingHaneul], sentence: '집까지 걸어서 갈 수 있어요' },
+    {
+      participants: [walkingHaneul, walkingSora],
+      sentence: '입력한 2명 모두 걸어서 갈 수 있어요',
+    },
+  ])('needs no end time when everyone walks', async ({ participants, sentence }) => {
+    serve(...participants)
+    renderApp(viewWithoutHome)
+    expect(await headline()).toHaveTextContent(sentence)
+    expect(screen.getByText('막차 시각에 맞추지 않아도 돼요.')).toBeInTheDocument()
+  })
+
+  test('does not say everyone walks when someone is not calculated', async () => {
+    serve(unsupportedSeoyeon, walkingHaneul)
+    renderApp(viewWithoutHome)
+    expect(await headline()).toHaveTextContent('아직 계산할 수 있는 막차가 없어요')
+    expect(document.body).not.toHaveTextContent('모두')
+  })
 
   test('marks an end time after midnight', async () => {
     serve(jihun)

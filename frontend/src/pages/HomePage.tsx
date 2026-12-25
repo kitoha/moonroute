@@ -13,7 +13,7 @@ const exampleParticipants = [
 const steps = [
   { title: '모임 만들기', description: '장소와 날짜만 정하면 링크가 생겨요.' },
   { title: '단톡방에 공유', description: '링크를 누르면 앱 설치 없이 열려요.' },
-  { title: '각자 집 입력', description: '집 근처 역 이름만 넣으면 막차 시각이 계산돼요.' },
+  { title: '각자 집 입력', description: '집 근처 역이나 정류장만 넣으면 막차 시각이 계산돼요.' },
 ]
 
 const sectionTitle = 'font-semibold text-[32px] leading-[1.15] tracking-[-0.5px]'
@@ -126,7 +126,7 @@ export function HomePage() {
       <footer className="flex flex-col gap-3 border-surface-strong border-t px-6 pt-8 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
         <p className="text-ink-muted text-xs leading-normal">
           막차 시각은 공공 교통 데이터를 바탕으로 계산한 참고값이에요. 출발 전에 지도 앱에서 한 번
-          더 확인하세요. 지금은 지하철만 계산해요.
+          더 확인하세요. 지하철과 서울 버스 일부로 계산해요.
         </p>
         <p className="border-surface-strong border-t pt-4 text-ink-faint text-xs">
           © 2026 moonroute
