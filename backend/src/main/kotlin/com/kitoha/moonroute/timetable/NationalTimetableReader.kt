@@ -115,17 +115,15 @@ class NationalTimetableReader(private val file: Path) {
         val weekendLabels = setOf("휴일", "토요일+휴일", "주말+공휴일", "토+공휴일", "토요일+일요일+공휴일")
         val linesByName =
             mapOf(
+                "서울 도시철도 9호선" to MetroLine.LINE_9,
                 "수인분당선" to MetroLine.SUIN_BUNDANG,
                 "경춘선" to MetroLine.GYEONGCHUN,
                 "서해선" to MetroLine.SEOHAE,
                 "경강선" to MetroLine.GYEONGGANG,
-                "신분당선" to MetroLine.SHINBUNDANG,
                 "인천국제공항선" to MetroLine.AIRPORT,
-                "인천지하철 1호선" to MetroLine.INCHEON_1,
                 "김포골드라인" to MetroLine.GIMPO_GOLD,
                 "수도권 경량도시철도 신림선" to MetroLine.SILLIM,
                 "수도권 경량도시철도 우이신설선" to MetroLine.UI_SINSEOL,
-                "의정부" to MetroLine.UIJEONGBU,
             )
         val linesWithOneStopPerRow =
             setOf(MetroLine.SUIN_BUNDANG, MetroLine.GYEONGCHUN, MetroLine.SEOHAE, MetroLine.GYEONGGANG)

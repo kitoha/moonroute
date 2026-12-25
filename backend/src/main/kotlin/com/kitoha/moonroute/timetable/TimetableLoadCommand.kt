@@ -15,6 +15,7 @@ data class TimetableLoadProperties(
     val seoulMetro: Path,
     val seoulMetroBaseDate: LocalDate,
     val national: Path,
+    val operators: Path,
     val stations: Path,
     val transfers: Path,
 )
@@ -46,7 +47,7 @@ class TimetableLoadCommand(private val loader: TimetableLoader, private val prop
     }
 
     private fun TimetableLoadProperties.toFiles() =
-        TimetableFiles(seoulMetro, seoulMetroBaseDate, national, stations, transfers)
+        TimetableFiles(seoulMetro, seoulMetroBaseDate, national, operators, stations, transfers)
 
     private companion object {
         const val MAX_LOGGED_PROBLEMS = 20
