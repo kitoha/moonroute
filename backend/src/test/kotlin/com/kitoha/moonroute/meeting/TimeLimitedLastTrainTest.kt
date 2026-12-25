@@ -83,7 +83,7 @@ class TimeLimitedLastTrainTest {
     }
 
     @ParameterizedTest
-    @EnumSource(names = ["UNSUPPORTED", "NO_ROUTE", "FAILED"])
+    @EnumSource(names = ["WALKABLE", "UNSUPPORTED", "NO_ROUTE", "FAILED"])
     fun dropsRouteOfUncalculatedStatus(status: ParticipantStatus) {
         assertEquals(failed.copy(status = status), calculate { done.copy(status = status) })
     }

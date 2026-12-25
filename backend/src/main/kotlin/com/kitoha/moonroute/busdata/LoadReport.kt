@@ -12,6 +12,7 @@ data class LoadReport(
 data class LoadedDay(
     val dayType: DayType,
     val routeCount: Int,
+    val missingRouteCount: Int,
     val stopsWithoutLastDeparture: Int,
     val excludedRoutes: List<ExcludedRoute>,
 )

@@ -175,6 +175,21 @@ class JourneyPlannerTest {
     }
 
     @Test
+    fun walksHomeWithinWalkableDistanceEvenWithoutStations() {
+        val city = City()
+        city.station("1", "모임", 0.0)
+        city.station("1", "집", 1.6)
+        city.train("1", "모임" to "23:00", "집" to "23:03")
+
+        val nearby = city.plan(0.0, 1.4)
+
+        assertEquals(ParticipantStatus.WALKABLE, nearby.status)
+        assertNull(nearby.recommended)
+        assertEquals(ParticipantStatus.DONE, city.plan(0.0, 1.6).status)
+        assertEquals(ParticipantStatus.WALKABLE, city.plan(100.0, 101.4).status)
+    }
+
+    @Test
     fun countsWalkingAtBothEnds() {
         val city = lineOf("모임", "집")
         city.train("1", "모임" to "23:00", "집" to "23:10")
