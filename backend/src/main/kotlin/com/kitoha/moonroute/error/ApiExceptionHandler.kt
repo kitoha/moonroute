@@ -9,11 +9,16 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.context.request.WebRequest
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler
+import java.time.Duration
 
 @RestControllerAdvice
 class ApiExceptionHandler : ResponseEntityExceptionHandler() {
     @ExceptionHandler
-    fun handleApiException(exception: ApiException): ProblemDetail = problemOf(exception.code)
+    fun handleApiException(exception: ApiException): ResponseEntity<ProblemDetail> {
+        val response = ResponseEntity.status(exception.code.status)
+        exception.retryAfter?.let { response.header(HttpHeaders.RETRY_AFTER, secondsRoundedUp(it).toString()) }
+        return response.body(problemOf(exception.code))
+    }
 
     override fun handleExceptionInternal(
         ex: Exception,
@@ -30,6 +35,8 @@ class ApiExceptionHandler : ResponseEntityExceptionHandler() {
             }
         return super.handleExceptionInternal(ex, problemWithoutRejectedValue, headers, statusCode, request)
     }
+
+    private fun secondsRoundedUp(duration: Duration): Long = duration.plusSeconds(1).minusNanos(1).toSeconds()
 
     private fun problemOf(code: ErrorCode): ProblemDetail =
         ProblemDetail.forStatus(code.status).apply { setProperty("code", code.name) }

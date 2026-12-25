@@ -1,3 +1,5 @@
 package com.kitoha.moonroute.error
 
-class ApiException(val code: ErrorCode) : RuntimeException(code.name)
+import java.time.Duration
+
+class ApiException(val code: ErrorCode, val retryAfter: Duration? = null) : RuntimeException(code.name)

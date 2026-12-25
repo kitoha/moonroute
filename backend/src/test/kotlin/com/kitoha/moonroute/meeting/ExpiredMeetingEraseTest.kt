@@ -21,6 +21,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -40,10 +41,13 @@ class ExpiredMeetingEraseTest(
     @Autowired private val jdbc: JdbcClient,
     @Autowired private val clock: AdjustableClock,
 ) {
+    private val background = Executor { Thread.startVirtualThread(it) }
+
     @BeforeEach
     fun reset() {
         jdbc.sql("delete from participant").update()
         jdbc.sql("delete from meeting").update()
+        jdbc.sql("delete from meeting_daily_count").update()
         clock.now = MEETING_DAY_NOON
     }
 
@@ -58,22 +62,11 @@ class ExpiredMeetingEraseTest(
 
         assertEquals(EraseReport(meetingCount = 1, participantCount = 2), eraser.erase())
 
-        assertEquals(
-            mapOf(
-                "title" to null,
-                "owner_token_hash" to null,
-                "place_name" to "강남역",
-            ),
-            jdbc.sql(
-                "select title, owner_token_hash, place_name from meeting where code = 'aaaaaaaa'",
-            ).query().singleRow(),
-        )
-        val erased = participants.findAllByMeetingIdOrderByDeadlineAtAscCreatedAtAsc(assertNotNull(expired.id))
-        assertEquals(2, erased.size)
-        assertTrue(erased.all { it.personalData().all { value -> value == null } })
-        assertEquals(listOf(ParticipantStatus.DONE, ParticipantStatus.DONE), erased.map { it.status })
+        assertEquals(listOf("bbbbbbbb"), meetings.findAll().map { it.code })
+        assertEquals(listOf(DailyCount("2026-12-23", 1, 2)), dailyCounts())
         val kept = participants.findAllByMeetingIdOrderByDeadlineAtAscCreatedAtAsc(assertNotNull(open.id)).single()
         assertTrue(kept.personalData().none { it == null })
+        assertEquals(1, participants.count())
         assertEquals("송년회", meetings.findByCode("bbbbbbbb")?.title)
     }
 
@@ -84,6 +77,8 @@ class ExpiredMeetingEraseTest(
         clock.now = meeting.expiresAt.minusMillis(1)
 
         assertEquals(EraseReport(0, 0), eraser.erase())
+        assertEquals(1, participants.count())
+        assertEquals(emptyList(), dailyCounts())
     }
 
     @Test
@@ -94,15 +89,73 @@ class ExpiredMeetingEraseTest(
 
         assertEquals(EraseReport(1, 1), eraser.erase())
         assertEquals(EraseReport(0, 0), eraser.erase())
+        assertEquals(listOf(DailyCount("2026-12-23", 1, 1)), dailyCounts())
     }
 
     @Test
-    fun keepsErasedMeetingClosed() {
+    fun addsUpCountsByMeetingDate() {
+        saveParticipant(saveMeeting("aaaaaaaa", LocalDate.of(2026, 12, 22)))
+        saveMeeting("bbbbbbbb", LocalDate.of(2026, 12, 23))
+        clock.now = Instant.parse("2026-12-26T00:00:00Z")
+        assertEquals(EraseReport(2, 1), eraser.erase())
+
+        val late = saveMeeting("cccccccc", LocalDate.of(2026, 12, 23))
+        repeat(3) { saveParticipant(late) }
+        assertEquals(EraseReport(1, 3), eraser.erase())
+
+        assertEquals(listOf(DailyCount("2026-12-22", 1, 1), DailyCount("2026-12-23", 2, 3)), dailyCounts())
+    }
+
+    @Test
+    fun removesRowsWhosePersonalDataWasAlreadyCleared() {
+        val meeting = saveMeeting("aaaaaaaa", LocalDate.of(2026, 12, 23))
+        saveParticipant(meeting)
+        jdbc.sql("update meeting set title = null, owner_token_hash = null").update()
+        jdbc
+            .sql(
+                """
+                update participant
+                set nickname = null, home_label = null, edit_token_hash = null, deadline_at = null,
+                    arrive_at = null, route_summary = null, other_options = null
+                """.trimIndent(),
+            ).update()
+        clock.now = meeting.expiresAt
+
+        assertEquals(EraseReport(1, 1), eraser.erase())
+        assertEquals(0, meetings.count())
+        assertEquals(listOf(DailyCount("2026-12-23", 1, 1)), dailyCounts())
+    }
+
+    @Test
+    fun countsOnceWhenErasedTwiceAtTheSameTime() {
+        val meeting = saveMeeting("aaaaaaaa", LocalDate.of(2026, 12, 23))
+        repeat(2) { saveParticipant(meeting) }
+        clock.now = meeting.expiresAt
+
+        val erasing =
+            assertNotNull(
+                transaction.execute {
+                    meetings.findLockedByCode("aaaaaaaa")
+                    List(2) {
+                        CompletableFuture.supplyAsync({ eraser.erase() }, background)
+                    }.also { waitUntilBlocked(sessions = 2) }
+                },
+            )
+
+        assertEquals(setOf(EraseReport(1, 2), EraseReport(0, 0)), erasing.map { it.get(10, TimeUnit.SECONDS) }.toSet())
+        assertEquals(listOf(DailyCount("2026-12-23", 1, 2)), dailyCounts())
+    }
+
+    @Test
+    fun forgetsErasedMeeting() {
         val meeting = saveMeeting("aaaaaaaa", LocalDate.of(2026, 12, 23))
         clock.now = meeting.expiresAt
         eraser.erase()
 
-        mockMvc.get("/api/meetings/aaaaaaaa").andExpect { status { isGone() } }
+        mockMvc.get("/api/meetings/aaaaaaaa").andExpect {
+            status { isNotFound() }
+            jsonPath("$.code") { value("MEETING_NOT_FOUND") }
+        }
     }
 
     @Test
@@ -114,15 +167,16 @@ class ExpiredMeetingEraseTest(
             assertNotNull(
                 transaction.execute {
                     val locked = assertNotNull(meetings.findLockedByCode("aaaaaaaa"))
-                    val erasing = CompletableFuture.supplyAsync { eraser.erase() }
-                    waitUntilEraseIsBlocked()
+                    val erasing = CompletableFuture.supplyAsync({ eraser.erase() }, background)
+                    waitUntilBlocked(sessions = 1)
                     participants.saveAndFlush(participantOf(locked))
                     erasing
                 },
             ).get(10, TimeUnit.SECONDS)
 
         assertEquals(EraseReport(1, 1), report)
-        assertEquals(0, jdbc.sql("select count(nickname) from participant").query(Int::class.java).single())
+        assertEquals(0, participants.count())
+        assertEquals(listOf(DailyCount("2026-12-23", 1, 1)), dailyCounts())
     }
 
     @Test
@@ -146,9 +200,9 @@ class ExpiredMeetingEraseTest(
             }
     }
 
-    private fun waitUntilEraseIsBlocked() {
+    private fun waitUntilBlocked(sessions: Int) {
         val giveUpAt = System.nanoTime() + Duration.ofSeconds(10).toNanos()
-        while (blockedSessionCount() == 0) {
+        while (blockedSessionCount() < sessions) {
             check(System.nanoTime() < giveUpAt) { "Erase did not wait for the locked meeting" }
             Thread.sleep(20)
         }
@@ -157,11 +211,18 @@ class ExpiredMeetingEraseTest(
     private fun blockedSessionCount(): Int = jdbc
         .sql(
             """
-            select count(*) from pg_locks
-            where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))
+            select count(distinct pid) from pg_locks
+            where not granted and cardinality(pg_blocking_pids(pid)) > 0
             """.trimIndent(),
         ).query(Int::class.java)
         .single()
+
+    private data class DailyCount(val meetDate: String, val meetingCount: Int, val participantCount: Int)
+
+    private fun dailyCounts(): List<DailyCount> = jdbc
+        .sql("select meet_date, meeting_count, participant_count from meeting_daily_count order by meet_date")
+        .query { row, _ -> DailyCount(row.getString(1), row.getInt(2), row.getInt(3)) }
+        .list()
 
     private fun saveMeeting(code: String, meetDate: LocalDate): Meeting = meetings.save(
         Meeting(code, "송년회", "강남역", 37.4979, 127.0276, meetDate, DayType.WEEKDAY, "owner-hash"),

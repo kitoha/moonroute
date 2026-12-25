@@ -32,11 +32,12 @@ test('tells what is collected and that home coordinates are not stored', () => {
   expect(topic('집 좌표는 저장하지 않아요')).toHaveTextContent('계산할 때만 쓰고 저장하지 않아요')
 })
 
-test('tells what stays after the meeting information is erased', () => {
+test('tells that only daily counts stay after the meeting is erased', () => {
   renderApp('/privacy')
   const erasure = topic('지우는 때')
   expect(erasure).toHaveTextContent('모임 날짜 이틀 뒤가 지나면 링크가 닫히고')
-  expect(erasure).toHaveTextContent('남는 정보모임 코드, 모임 장소 이름과 위치, 모임 날짜')
+  expect(erasure).toHaveTextContent('모임과 참석자 정보를 모두 지워요')
+  expect(erasure).toHaveTextContent(/남는 정보날짜별 모임 수와 참석자 수남는 숫자로는/)
 })
 
 test('names every outside service and the logged search words', () => {
