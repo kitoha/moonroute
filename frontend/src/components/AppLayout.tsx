@@ -1,9 +1,10 @@
-import { Outlet } from 'react-router'
+import { Outlet, ScrollRestoration } from 'react-router'
 
 export function AppLayout() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-[max(4rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] motion-safe:animate-rise">
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col pt-[env(safe-area-inset-top)] motion-safe:animate-rise">
       <Outlet />
-    </main>
+      <ScrollRestoration />
+    </div>
   )
 }

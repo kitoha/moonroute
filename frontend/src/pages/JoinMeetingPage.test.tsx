@@ -1,0 +1,127 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, test } from 'vitest'
+import { connectionFailure, problem, stubApi } from '../test/fakeApi'
+import { gangnam, meetingWith, participantWith } from '../test/fixtures'
+import { renderApp } from '../test/renderApp'
+
+const meetingUrl = 'GET /api/meetings/k3x9q2ab'
+const joinUrl = 'POST /api/meetings/k3x9q2ab/participants'
+const minji = participantWith()
+
+const handlers = {
+  [meetingUrl]: () =>
+    Response.json(meetingWith({ participantCount: 1, calculatedCount: 1, participants: [minji] })),
+  'GET /api/places/search': () => Response.json({ places: [gangnam] }),
+}
+
+async function fillAndSubmit() {
+  await userEvent.type(await screen.findByRole('textbox', { name: '이름' }), ' 지훈 ')
+  await userEvent.type(screen.getByRole('combobox', { name: '집 근처 역이나 버스 정류장' }), '강남')
+  await userEvent.click(await screen.findByRole('option', { name: /강남역/ }))
+  await userEvent.click(screen.getByRole('button', { name: '내 막차 계산하기' }))
+}
+
+test('introduces the meeting and how the home location is used', async () => {
+  stubApi(handlers)
+  renderApp('/m/k3x9q2ab/join')
+  expect(await screen.findByText('강남역 송년회')).toBeInTheDocument()
+  expect(screen.getByText('12월 23일 (수) · 강남역')).toBeInTheDocument()
+  expect(screen.getByText('1명이 입력했어요')).toBeInTheDocument()
+  expect(
+    screen.getByText(
+      '집 위치는 막차 계산에만 쓰고 저장하지 않아요. 다른 사람에게는 동네 이름만 보여요.',
+    ),
+  ).toBeInTheDocument()
+})
+
+test('tells when nobody has entered yet', async () => {
+  stubApi({ [meetingUrl]: () => Response.json(meetingWith()) })
+  renderApp('/m/k3x9q2ab/join')
+  expect(await screen.findByText('아직 입력한 사람이 없어요')).toBeInTheDocument()
+})
+
+test('saves the edit token and moves to the result after calculating', async () => {
+  let finishCalculating = (_response: Response) => {}
+  const requests = stubApi({
+    ...handlers,
+    [joinUrl]: () =>
+      new Promise((resolve) => {
+        finishCalculating = resolve
+      }),
+  })
+  const router = renderApp('/m/k3x9q2ab/join')
+  await fillAndSubmit()
+  expect(screen.getByRole('button', { name: '막차 계산 중' })).toBeDisabled()
+  expect(router.state.location.pathname).toBe('/m/k3x9q2ab/join')
+
+  finishCalculating(
+    Response.json(
+      { participantId: 'p-jihun', editToken: 'edit', participant: participantWith() },
+      { status: 201 },
+    ),
+  )
+  await waitFor(() => expect(router.state.location.pathname).toBe('/m/k3x9q2ab'))
+  expect(requests.find(({ method }) => method === 'POST')?.body).toEqual({
+    nickname: '지훈',
+    home: { label: '강남역', lat: 37.4979, lng: 127.0276 },
+  })
+  expect(JSON.parse(localStorage.getItem('moonroute:k3x9q2ab') ?? '')).toEqual({
+    participants: [{ id: 'p-jihun', editToken: 'edit' }],
+  })
+  expect(localStorage.getItem('moonroute:k3x9q2ab')).not.toMatch(/37\.4979|강남/)
+})
+
+test('requires a name and a station chosen from the list', async () => {
+  const requests = stubApi(handlers)
+  renderApp('/m/k3x9q2ab/join')
+  const submitButton = await screen.findByRole('button', { name: '내 막차 계산하기' })
+  await userEvent.click(submitButton)
+  const nicknameInput = screen.getByRole('textbox', { name: '이름' })
+  expect(nicknameInput).toHaveFocus()
+  expect(nicknameInput).toHaveAccessibleDescription('이름을 입력해 주세요')
+  await userEvent.type(nicknameInput, '지훈')
+  await userEvent.type(screen.getByRole('combobox'), '강남역')
+  await userEvent.click(submitButton)
+  expect(screen.getByRole('combobox')).toHaveFocus()
+  expect(screen.getByText('검색한 뒤 목록에서 골라 주세요')).toBeInTheDocument()
+  expect(requests.filter(({ method }) => method === 'POST')).toHaveLength(0)
+})
+
+test.each([
+  { name: 'the meeting is full', response: () => problem(409, 'MEETING_FULL'), message: /30명/ },
+  {
+    name: 'the input is rejected',
+    response: () => problem(400, 'INVALID_REQUEST'),
+    message: /다시 확인해 주세요/,
+  },
+  { name: 'the connection fails', response: connectionFailure, message: /인터넷 연결/ },
+])('keeps the form when $name', async ({ response, message }) => {
+  stubApi({ ...handlers, [joinUrl]: response })
+  renderApp('/m/k3x9q2ab/join')
+  await fillAndSubmit()
+  expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  expect(screen.getByRole('textbox', { name: '이름' })).toHaveValue(' 지훈 ')
+  expect(screen.getByRole('button', { name: '내 막차 계산하기' })).toBeEnabled()
+})
+
+test('tells that the meeting ended while entering', async () => {
+  stubApi({ ...handlers, [joinUrl]: () => problem(410, 'MEETING_EXPIRED') })
+  renderApp('/m/k3x9q2ab/join')
+  await fillAndSubmit()
+  expect(await screen.findByRole('heading', { name: '끝난 모임이에요' })).toBeInTheDocument()
+})
+
+test('tells that an expired link has ended', async () => {
+  stubApi({ [meetingUrl]: () => problem(410, 'MEETING_EXPIRED') })
+  renderApp('/m/k3x9q2ab/join')
+  expect(await screen.findByRole('heading', { name: '끝난 모임이에요' })).toBeInTheDocument()
+})
+
+test('allows viewing the result without entering a home', async () => {
+  stubApi(handlers)
+  const router = renderApp('/m/k3x9q2ab/join')
+  await userEvent.click(await screen.findByRole('link', { name: '입력 없이 결과 보기' }))
+  expect(router.state.location.pathname).toBe('/m/k3x9q2ab')
+  expect(router.state.location.state).toEqual({ viewsWithoutHome: true })
+})
