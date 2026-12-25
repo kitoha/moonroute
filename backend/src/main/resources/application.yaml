@@ -40,6 +40,8 @@ management:
 moonroute:
   last-train:
     time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
+    preparation-limit: 30s
+    loading-limit: 2m
   admin-token: ${ADMIN_TOKEN:}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:}

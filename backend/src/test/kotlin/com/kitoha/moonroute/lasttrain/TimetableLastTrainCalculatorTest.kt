@@ -11,12 +11,13 @@ import com.kitoha.moonroute.timetable.TimetableStore
 import com.kitoha.moonroute.timetable.stop
 import com.kitoha.moonroute.timetable.timetable
 import com.kitoha.moonroute.timetable.train
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Import
-import org.springframework.transaction.annotation.Transactional
+import org.springframework.jdbc.core.simple.JdbcClient
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -25,10 +26,10 @@ import kotlin.test.assertNull
 
 @Import(TestcontainersConfiguration::class)
 @SpringBootTest
-@Transactional
 class TimetableLastTrainCalculatorTest(
     @Autowired private val calculator: LastTrainCalculator,
     @Autowired private val store: TimetableStore,
+    @Autowired private val jdbc: JdbcClient,
 ) {
     private val gangnam = StationLocation(MetroLine.LINE_2, "강남", 37.4979, 127.0276)
     private val sadang = StationLocation(MetroLine.LINE_2, "사당", 37.4766, 126.9816)
@@ -36,6 +37,11 @@ class TimetableLastTrainCalculatorTest(
 
     @BeforeEach
     fun saveStations() = store.saveStations(listOf(gangnam, sadang), emptyList())
+
+    @AfterEach
+    fun deleteTimetables() {
+        jdbc.sql("truncate station, timetable_version, bus_stop, bus_api_response cascade").update()
+    }
 
     @Test
     fun returnsRouteInRealTimeAcrossMidnight() {

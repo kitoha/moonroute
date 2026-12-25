@@ -7,8 +7,14 @@ import java.time.ZoneId
 
 @Component
 class TimetableLastTrainCalculator(private val planners: LastTrainPlannerProvider) : LastTrainCalculator {
-    override fun calculate(query: LastTrainQuery): LastTrainResult {
+    override fun calculate(query: LastTrainQuery): LastTrainResult = prepare(query)()
+
+    override fun prepare(query: LastTrainQuery): () -> LastTrainResult {
         val planner = planners.plannerFor(query.meetDate, query.dayType)
+        return { calculateWith(planner, query) }
+    }
+
+    private fun calculateWith(planner: LastTrainPlanner, query: LastTrainQuery): LastTrainResult {
         val plan = planner.plan(query.place, query.home)
         val recommended = plan.recommended
         val clock = ServiceDayClock(query.meetDate)
