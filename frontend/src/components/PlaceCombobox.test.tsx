@@ -51,7 +51,7 @@ function passTime(milliseconds: number) {
 
 test('searches once after typing stops', async () => {
   const requests = stubApi({
-    'GET /api/places/search': () => Response.json({ places: [gangnam] }),
+    'POST /api/places/search': () => Response.json({ places: [gangnam] }),
   })
   const { input } = renderCombobox()
   fireEvent.change(input, { target: { value: '강' } })
@@ -61,18 +61,18 @@ test('searches once after typing stops', async () => {
   expect(requests).toHaveLength(0)
   await passTime(100)
   expect(requests).toHaveLength(1)
-  expect(requests[0]?.url.searchParams.get('q')).toBe('강남')
+  expect(requests[0]?.body).toEqual({ query: '강남' })
+  expect(requests[0]?.url.search).toBe('')
   expect(await screen.findByRole('option', { name: /강남역/ })).toBeInTheDocument()
 })
 
 test('ignores a late response for an earlier keyword', async () => {
   const respondTo = new Map<string, (places: Place[]) => void>()
   stubApi({
-    'GET /api/places/search': ({ url }) =>
+    'POST /api/places/search': ({ body }) =>
       new Promise((resolve) => {
-        respondTo.set(url.searchParams.get('q') ?? '', (places) =>
-          resolve(Response.json({ places })),
-        )
+        const { query } = body as { query: string }
+        respondTo.set(query, (places) => resolve(Response.json({ places })))
       }),
   })
   const { input } = renderCombobox()
@@ -89,7 +89,7 @@ test('ignores a late response for an earlier keyword', async () => {
 })
 
 test('selects with the keyboard', async () => {
-  stubApi({ 'GET /api/places/search': () => Response.json({ places: [gangnam, gangnamGu] }) })
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [gangnam, gangnamGu] }) })
   const { user, input } = renderCombobox()
   await user.type(input, '강남')
   await screen.findAllByRole('option')
@@ -105,7 +105,7 @@ test('selects with the keyboard', async () => {
 })
 
 test('wraps to the last option when moving up first', async () => {
-  stubApi({ 'GET /api/places/search': () => Response.json({ places: [gangnam, gangnamGu] }) })
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [gangnam, gangnamGu] }) })
   const { user, input } = renderCombobox()
   await user.type(input, '강남')
   await screen.findAllByRole('option')
@@ -117,7 +117,7 @@ test('wraps to the last option when moving up first', async () => {
 })
 
 test('does not select while Korean text is being composed', async () => {
-  stubApi({ 'GET /api/places/search': () => Response.json({ places: [gangnam] }) })
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [gangnam] }) })
   const { user, input } = renderCombobox()
   await user.type(input, '강남')
   await screen.findByRole('option')
@@ -127,7 +127,7 @@ test('does not select while Korean text is being composed', async () => {
 })
 
 test('selects with a tap and clears the choice when the text changes', async () => {
-  stubApi({ 'GET /api/places/search': () => Response.json({ places: [gangnam] }) })
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [gangnam] }) })
   const { user, input } = renderCombobox()
   await user.type(input, '강남')
   await user.click(await screen.findByRole('option', { name: /강남역/ }))
@@ -137,7 +137,7 @@ test('selects with a tap and clears the choice when the text changes', async () 
 })
 
 test('closes the list with Escape', async () => {
-  stubApi({ 'GET /api/places/search': () => Response.json({ places: [gangnam] }) })
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [gangnam] }) })
   const { user, input } = renderCombobox()
   await user.type(input, '강남')
   await screen.findByRole('option')
@@ -146,7 +146,7 @@ test('closes the list with Escape', async () => {
 })
 
 test('tells when no station matches', async () => {
-  stubApi({ 'GET /api/places/search': () => Response.json({ places: [] }) })
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [] }) })
   const { user, input } = renderCombobox()
   await user.type(input, '없는역')
   expect(
@@ -157,7 +157,7 @@ test('tells when no station matches', async () => {
 test('searches again after a failure', async () => {
   let isServerUp = false
   stubApi({
-    'GET /api/places/search': () =>
+    'POST /api/places/search': () =>
       isServerUp ? Response.json({ places: [gangnam] }) : connectionFailure(),
   })
   const { user, input } = renderCombobox()
