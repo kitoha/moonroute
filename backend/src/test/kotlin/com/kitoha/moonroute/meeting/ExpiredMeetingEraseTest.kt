@@ -157,8 +157,8 @@ class ExpiredMeetingEraseTest(
     private fun blockedSessionCount(): Int = jdbc
         .sql(
             """
-            select count(*) from pg_stat_activity
-            where datname = current_database() and pg_backend_pid() = any(pg_blocking_pids(pid))
+            select count(*) from pg_locks
+            where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))
             """.trimIndent(),
         ).query(Int::class.java)
         .single()

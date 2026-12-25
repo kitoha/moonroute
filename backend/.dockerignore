@@ -1,0 +1,14 @@
+*
+!build.gradle.kts
+!settings.gradle.kts
+!gradlew
+!gradle
+!src
+src/test
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks
+src/main/resources/application-local.*
