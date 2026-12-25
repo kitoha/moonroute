@@ -124,7 +124,6 @@ class NationalTimetableReader(private val file: Path) {
                 "김포골드라인" to MetroLine.GIMPO_GOLD,
                 "수도권 경량도시철도 신림선" to MetroLine.SILLIM,
                 "수도권 경량도시철도 우이신설선" to MetroLine.UI_SINSEOL,
-                "의정부" to MetroLine.UIJEONGBU,
             )
         val linesWithOneStopPerRow =
             setOf(MetroLine.SUIN_BUNDANG, MetroLine.GYEONGCHUN, MetroLine.SEOHAE, MetroLine.GYEONGGANG)

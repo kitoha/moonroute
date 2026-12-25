@@ -51,23 +51,23 @@ class TimetableReadersTest {
                 listOf(
                     oneStop("K1", "서현", "0.98", "0.981"),
                     oneStop("K1", "신수원", "0.01", ""),
-                    compact("U1", "의정부", "토+공휴일", "001-발곡+002-회룡", "001-23:50/002-24:01"),
-                    compact("U2", "의정부", "토+공휴일", "001-발곡+002-회룡", "001-23:58/002-:"),
+                    compact("U1", "김포골드라인", "토+공휴일", "001-고촌+002-풍무", "001-23:50/002-24:01"),
+                    compact("U2", "김포골드라인", "토+공휴일", "001-고촌+002-풍무", "001-23:58/002-:"),
                     compact("A1", "인천국제공항선", "평일", "001-서울+002-공덕", "001-22:00/002-22:05", "직통"),
                 ),
             )
 
         val lines = NationalTimetableReader(file).read().associateBy { it.line }
 
-        assertEquals(setOf(MetroLine.SUIN_BUNDANG, MetroLine.UIJEONGBU), lines.keys)
+        assertEquals(setOf(MetroLine.SUIN_BUNDANG, MetroLine.GIMPO_GOLD), lines.keys)
         val bundang = lines.getValue(MetroLine.SUIN_BUNDANG)
         assertEquals(LocalDate.of(2026, 9, 1), bundang.baseDate)
         assertEquals(listOf("서현", "수원"), bundang.trains.single().stops.map { it.stationName })
         assertEquals(864 + SECONDS_PER_DAY, bundang.trains.single().stops.last().arrivalSec)
-        val uijeongbu = lines.getValue(MetroLine.UIJEONGBU)
-        assertEquals(setOf(DayType.SATURDAY, DayType.HOLIDAY), uijeongbu.trains.first().dayTypes)
-        assertEquals(listOf(false, true), uijeongbu.trains.map { it.corrected })
-        assertEquals(clock("24:09"), uijeongbu.trains.last().stops.last().arrivalSec)
+        val gimpo = lines.getValue(MetroLine.GIMPO_GOLD)
+        assertEquals(setOf(DayType.SATURDAY, DayType.HOLIDAY), gimpo.trains.first().dayTypes)
+        assertEquals(listOf(false, true), gimpo.trains.map { it.corrected })
+        assertEquals(clock("24:09"), gimpo.trains.last().stops.last().arrivalSec)
     }
 
     @Test
@@ -142,6 +142,7 @@ class TimetableReadersTest {
                 listOf(
                     compact("C9001", "서울 도시철도 9호선", "휴일", "4125-신논현+4124-사평", "4125-23:07+4124-23:09"),
                     compact("B001", "신분당선", "평일", "D04-신사+D05-논현", "D04-23:00+D05-23:02"),
+                    compact("U001", "의정부", "평일", "001-발곡+002-회룡", "001-23:00+002-23:02"),
                     compact("I001", "인천지하철 1호선", "평일", "I110-계양+I111-귤현", "I110-23:00+I111-23:02"),
                 ),
             )
