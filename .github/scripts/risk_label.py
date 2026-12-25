@@ -6,6 +6,7 @@ import sys
 from dataclasses import dataclass
 
 COMMENT_MARKER = "<!-- risk-label -->"
+COMMENT_AUTHOR = "github-actions[bot]"
 MAX_FILES_PER_REASON = 2
 BACKEND_CODE = r"^backend/src/main/kotlin/com/kitoha/moonroute/"
 
@@ -132,11 +133,19 @@ def update_label(number, level):
             github(f"issues/{number}/labels/{other.label.replace(' ', '%20')}", "--method", "DELETE")
 
 
-def update_comment(number, text):
-    previous = next(
-        (comment for comment in list_all(f"issues/{number}/comments") if comment["body"].startswith(COMMENT_MARKER)),
+def own_comment(comments):
+    return next(
+        (
+            comment
+            for comment in comments
+            if comment["user"]["login"] == COMMENT_AUTHOR and comment["body"].startswith(COMMENT_MARKER)
+        ),
         None,
     )
+
+
+def update_comment(number, text):
+    previous = own_comment(list_all(f"issues/{number}/comments"))
     if previous is None:
         github(f"issues/{number}/comments", body={"body": text})
     elif previous["body"] != text:
