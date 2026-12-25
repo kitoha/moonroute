@@ -10,6 +10,7 @@
 | 링크 공유 | `share.html` | `screenshots/share.png` |
 | 집 입력 | `join.html` | `screenshots/join.png` |
 | 결과 | `result.html` | `screenshots/result.png` |
+| 링크 미리보기 이미지 (1200×630) | `og-image.html` | `../public/og-image.png` |
 
 흐름: 홈 → 모임 만들기 → 링크 공유 → 집 입력 → 결과. 단톡방 링크로 들어온 사람은 집 입력부터 시작한다.
 
