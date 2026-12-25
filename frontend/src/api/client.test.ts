@@ -1,4 +1,4 @@
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { ApiError, ConnectionError, requestJson, requestWithoutContent } from './client'
 
 function stubFetch(respond: () => Response) {
@@ -6,6 +6,21 @@ function stubFetch(respond: () => Response) {
   vi.stubGlobal('fetch', fetchStub)
   return fetchStub
 }
+
+beforeEach(() => {
+  vi.stubEnv('VITE_API_BASE_URL', '')
+  return () => vi.unstubAllEnvs()
+})
+
+test('calls the configured server without cookies', async () => {
+  vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.com')
+  const fetchStub = stubFetch(() => Response.json({}))
+  await requestJson('/api/meetings/a')
+  expect(fetchStub).toHaveBeenCalledWith(
+    'https://api.example.com/api/meetings/a',
+    expect.objectContaining({ credentials: 'omit' }),
+  )
+})
 
 test('sends the body as JSON', async () => {
   const fetchStub = stubFetch(() => Response.json({ code: 'k3x9q2ab' }, { status: 201 }))
