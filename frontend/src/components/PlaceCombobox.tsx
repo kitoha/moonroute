@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { type KeyboardEvent, type Ref, useId, useState } from 'react'
+import { isTooManyRequests } from '../api/client'
 import { type Place, searchPlaces } from '../api/places'
+import { tooManyRequestsMessage } from '../lib/failureMessages'
 import { useDebouncedValue } from '../lib/useDebouncedValue'
 import { FieldError, fieldLabel, textInput } from './FormField'
 import { CheckIcon, SearchIcon } from './icons'
@@ -110,7 +112,9 @@ export function PlaceCombobox({
       return '역과 정류장을 찾는 중이에요'
     }
     if (search.isError) {
-      return '역과 정류장을 검색하지 못했어요'
+      return isTooManyRequests(search.error)
+        ? tooManyRequestsMessage
+        : '역과 정류장을 검색하지 못했어요'
     }
     if (places.length === 0) {
       return '찾는 곳이 없어요. 역이나 버스 정류장 이름을 확인해 주세요'

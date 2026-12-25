@@ -387,14 +387,37 @@ describe('refresh', () => {
     })
   }
 
-  test('shows a new person within ten seconds', async () => {
+  test('shows a new person within a minute', async () => {
     let participants = [jihun]
     stubApi({ [meetingUrl]: () => Response.json(meetingOf(...participants)) })
     renderApp(viewWithoutHome)
     await headline()
     participants = [minji, jihun]
-    await passSeconds(10)
+    await passSeconds(60)
     expect(await headline()).toHaveTextContent('23:12에 일어나야 입력한 2명 모두')
+  })
+
+  test('refreshes right away when asked', async () => {
+    let participants = [jihun]
+    stubApi({ [meetingUrl]: () => Response.json(meetingOf(...participants)) })
+    renderApp(viewWithoutHome)
+    await headline()
+    participants = [minji, jihun]
+    await userEvent.click(screen.getByRole('button', { name: /새로고침/ }))
+    await waitFor(async () => expect(await headline()).toHaveTextContent('23:12에 일어나야'))
+  })
+
+  test('tells how old the result is when it cannot be refreshed', async () => {
+    let isServerUp = true
+    stubApi({
+      [meetingUrl]: () => (isServerUp ? Response.json(meetingOf(minji)) : problem(429, 'TOO_MANY')),
+    })
+    renderApp(viewWithoutHome)
+    await headline()
+    expect(screen.getByRole('button', { name: '새로고침, 방금 갱신' })).toBeInTheDocument()
+    isServerUp = false
+    await passSeconds(130)
+    expect(screen.getByRole('button', { name: '새로고침, 2분 전 갱신' })).toBeInTheDocument()
   })
 
   test('stops while the page is hidden and refreshes on return', async () => {
@@ -403,7 +426,7 @@ describe('refresh', () => {
     await headline()
     await changeVisibility('hidden')
     const countWhenHidden = requests.length
-    await passSeconds(60)
+    await passSeconds(180)
     expect(requests).toHaveLength(countWhenHidden)
     await changeVisibility('visible')
     expect(requests).toHaveLength(countWhenHidden + 1)
@@ -417,11 +440,11 @@ describe('refresh', () => {
     renderApp(viewWithoutHome)
     await headline()
     isServerUp = false
-    await passSeconds(11)
+    await passSeconds(61)
     expect(await screen.findByText(/최신 결과를 불러오지 못했어요/)).toBeInTheDocument()
     expect(await headline()).toHaveTextContent('23:12')
     isServerUp = true
-    await passSeconds(11)
+    await userEvent.click(screen.getByRole('button', { name: /새로고침/ }))
     expect(screen.queryByText(/최신 결과를 불러오지 못했어요/)).not.toBeInTheDocument()
   })
 
@@ -434,10 +457,10 @@ describe('refresh', () => {
     renderApp(viewWithoutHome)
     await headline()
     isExpired = true
-    await passSeconds(10)
+    await passSeconds(60)
     expect(await screen.findByRole('heading', { name: '끝난 모임이에요' })).toBeInTheDocument()
     const countWhenEnded = requests.length
-    await passSeconds(30)
+    await passSeconds(180)
     expect(requests).toHaveLength(countWhenEnded)
   })
 })

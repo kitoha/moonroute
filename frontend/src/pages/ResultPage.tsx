@@ -1,6 +1,6 @@
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
-import { useRef, useState } from 'react'
+import { type ReactNode, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import type { Meeting, Participant } from '../api/meetings'
 import { outlineButton, primaryButton } from '../components/buttonStyles'
@@ -12,6 +12,7 @@ import { MeetingClock } from '../components/MeetingClock'
 import { MeetingEndTime } from '../components/MeetingEndTime'
 import { MeetingLoadFailure } from '../components/MeetingLoadFailure'
 import { ParticipantRow } from '../components/ParticipantRow'
+import { RefreshButton } from '../components/RefreshButton'
 import { RemoveParticipantDialog } from '../components/RemoveParticipantDialog'
 import { RouteLegs } from '../components/RouteLegs'
 import { formatLongDate } from '../lib/koreanTime'
@@ -44,7 +45,19 @@ function LoadedResult({ code }: { code: string }) {
   const meeting = useMeeting(code, { refreshes: true })
 
   if (meeting.data && !isMeetingGone(meeting.error)) {
-    return <Result meeting={meeting.data} isOutdated={meeting.isError} />
+    return (
+      <Result
+        meeting={meeting.data}
+        isOutdated={meeting.isError}
+        refreshButton={
+          <RefreshButton
+            updatedAt={meeting.dataUpdatedAt}
+            isRefreshing={meeting.isFetching}
+            onRefresh={() => meeting.refetch({ cancelRefetch: false })}
+          />
+        }
+      />
+    )
   }
   if (meeting.isError) {
     return (
@@ -58,7 +71,9 @@ function LoadedResult({ code }: { code: string }) {
   return <LoadingScreen />
 }
 
-function Result({ meeting, isOutdated }: { meeting: Meeting; isOutdated: boolean }) {
+type ResultProps = { meeting: Meeting; isOutdated: boolean; refreshButton: ReactNode }
+
+function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
   usePageTitle(meeting.title)
   const { code, title, placeName, meetDate, endAt, participants, participantCount } = meeting
   const listHeading = useRef<HTMLHeadingElement>(null)
@@ -81,11 +96,14 @@ function Result({ meeting, isOutdated }: { meeting: Meeting; isOutdated: boolean
 
   return (
     <>
-      <header className="flex min-h-13 flex-col justify-center border-surface border-b px-5 py-2">
-        <p className="font-semibold text-[15px]">{title}</p>
-        <p className="text-ink-muted text-xs">
-          {formatLongDate(meetDate)} · {placeName}
-        </p>
+      <header className="flex min-h-13 items-center justify-between gap-3 border-surface border-b px-5 py-2">
+        <div className="min-w-0">
+          <p className="font-semibold text-[15px]">{title}</p>
+          <p className="text-ink-muted text-xs">
+            {formatLongDate(meetDate)} · {placeName}
+          </p>
+        </div>
+        {refreshButton}
       </header>
 
       <main className="flex flex-1 flex-col pb-[max(2rem,env(safe-area-inset-bottom))]">
@@ -93,7 +111,7 @@ function Result({ meeting, isOutdated }: { meeting: Meeting; isOutdated: boolean
           role="status"
           className={isOutdated ? 'px-6 pt-4 text-center text-sm text-warning' : 'sr-only'}
         >
-          {isOutdated ? '최신 결과를 불러오지 못했어요. 잠시 뒤 다시 불러올게요.' : null}
+          {isOutdated ? '최신 결과를 불러오지 못했어요. 새로고침을 눌러 다시 시도해 주세요.' : null}
         </p>
         <MeetingEndTime meeting={meeting} />
         {onlyEntry?.deadlineAt && onlyEntry.route && (
