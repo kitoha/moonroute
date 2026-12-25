@@ -1,5 +1,24 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 
-afterEach(cleanup)
+HTMLDialogElement.prototype.showModal = function showModal() {
+  this.open = true
+}
+
+HTMLDialogElement.prototype.close = function close() {
+  if (this.open) {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
+beforeEach(() => {
+  vi.stubGlobal('scrollTo', vi.fn())
+})
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  sessionStorage.clear()
+})
