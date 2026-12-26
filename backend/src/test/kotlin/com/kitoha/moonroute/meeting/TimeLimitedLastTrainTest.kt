@@ -173,6 +173,37 @@ class TimeLimitedLastTrainTest {
         lastTrain.stop()
     }
 
+    @Test
+    fun recordsOutcomeOfEveryCalculationWithoutPersonalData(output: CapturedOutput) {
+        calculate { done }
+        calculate { throw IllegalStateException("home 37.6812") }
+
+        val records = output.all.lines().filter { "Last train calculation finished" in it }
+        assertEquals(listOf("DONE", "FAILED"), records.map { it.substringAfterLast(" ") })
+        assertFalse(records.any { "37." in it.substringAfter("Last train") })
+    }
+
+    @Test
+    fun recordsRejectionAfterWaiting(output: CapturedOutput) {
+        val started = CountDownLatch(1)
+        val finish = CountDownLatch(1)
+        val lastTrain = lastTrain(maxConcurrent = 1, waitingLimit = Duration.ofMillis(50)) {
+            started.countDown()
+            finish.await()
+            done
+        }
+
+        Executors.newVirtualThreadPerTaskExecutor().use { executor ->
+            executor.submit(Callable { lastTrain.calculate(query) })
+            started.await()
+            assertFailsWith<ApiException> { lastTrain.calculate(query) }
+            finish.countDown()
+        }
+        lastTrain.stop()
+
+        assertTrue("Last train calculation finished as CALCULATION_BUSY" in output.all)
+    }
+
     private fun calculate(
         timeLimit: Duration = Duration.ofSeconds(5),
         answer: (LastTrainQuery) -> LastTrainResult,

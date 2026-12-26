@@ -40,9 +40,19 @@ class TimeLimitedLastTrain(
     private val calculating =
         Executors.newFixedThreadPool(maxConcurrent, Thread.ofPlatform().name("last-train-", 1).daemon().factory())
 
-    fun calculate(query: LastTrainQuery): LastTrainResult = try {
+    fun calculate(query: LastTrainQuery): LastTrainResult {
+        val record = CalculationRecord()
+        return try {
+            calculate(query, record).also { record.finish(it.status.name) }
+        } catch (exception: ApiException) {
+            record.finish(exception.code.name)
+            throw exception
+        }
+    }
+
+    private fun calculate(query: LastTrainQuery, record: CalculationRecord): LastTrainResult = try {
         val calculation = preparing.runWithin(preparationLimit, "preparation") { calculator.prepare(query) }
-        normalize(inTurn { calculating.runWithin(timeLimit, "calculation", calculation) })
+        normalize(inTurn(record) { calculating.runWithin(timeLimit, "calculation", calculation) })
     } catch (_: TimeoutException) {
         withoutRoute(ParticipantStatus.FAILED)
     } catch (exception: ExecutionException) {
@@ -53,8 +63,8 @@ class TimeLimitedLastTrain(
         withoutRoute(ParticipantStatus.FAILED)
     }
 
-    private fun <T> inTurn(action: () -> T): T {
-        if (!seats.tryAcquire(waitingLimit.toNanos(), TimeUnit.NANOSECONDS)) {
+    private fun <T> inTurn(record: CalculationRecord, action: () -> T): T {
+        if (!record.measureWait { seats.tryAcquire(waitingLimit.toNanos(), TimeUnit.NANOSECONDS) }) {
             log.warn("Last train calculation waited over {} for its turn", waitingLimit)
             throw ApiException(ErrorCode.CALCULATION_BUSY, RETRY_AFTER_BUSY)
         }

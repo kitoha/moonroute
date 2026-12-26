@@ -10,6 +10,7 @@ RUN ./gradlew --no-daemon --quiet bootJar \
 FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S -g 10001 moonroute && adduser -S -D -H -u 10001 -G moonroute moonroute
 WORKDIR /app
+ENV LOGGING_STRUCTURED_FORMAT_CONSOLE=logstash
 COPY --from=build /workspace/extracted/dependencies/ ./
 COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
 COPY --from=build /workspace/extracted/application/ ./

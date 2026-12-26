@@ -67,8 +67,9 @@ moonroute는 각자 집 근처 역이나 동네를 입력하면 **모두가 막�
 ```
 moonroute/
 ├── backend/          Spring Boot 서버, 로컬 DB용 compose.yaml
-└── frontend/         React 앱
-    └── design/       화면 디자인 시안
+├── frontend/         React 앱
+│   └── design/       화면 디자인 시안
+└── monitoring/       Google Cloud 로그 지표, Grafana 화면
 ```
 
 색, 글자, 간격 기준은 [디자인 문서](frontend/design/README.md)에 있습니다.

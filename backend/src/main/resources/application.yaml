@@ -26,6 +26,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+logging:
+  structured:
+    json:
+      customizer: com.kitoha.moonroute.logging.CloudLoggingSeverity
 management:
   endpoints:
     web:

@@ -1,0 +1,9 @@
+name: out_of_memory_kills
+description: 메모리 부족으로 종료된 서버 수
+filter: |-
+  resource.type="cloud_run_revision"
+  resource.labels.service_name="moonroute"
+  textPayload:"using too much memory and was terminated"
+metricDescriptor:
+  metricKind: DELTA
+  valueType: INT64
