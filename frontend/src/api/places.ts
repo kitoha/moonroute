@@ -6,13 +6,15 @@ export type Place = {
   label: string
   lat: number
   lng: number
+  supported?: boolean
 }
 
-export async function searchPlaces(keyword: string, signal?: AbortSignal): Promise<Place[]> {
-  const { places } = await requestJson<{ places: Place[] }>('/api/places/search', {
+export type PlaceSearchResult = { places: Place[]; unsupportedStations?: string[] }
+
+export function searchPlaces(keyword: string, signal?: AbortSignal) {
+  return requestJson<PlaceSearchResult>('/api/places/search', {
     method: 'POST',
     body: { query: keyword },
     signal,
   })
-  return places
 }
