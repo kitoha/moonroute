@@ -25,6 +25,7 @@ test('makes a meeting, adds a home and removes it', () => {
     meetDate: '2026-12-24',
   }).body as { code: string }
   const path = `/api/meetings/${created.code}`
+  expect(api.answer('POST', `${path}/timetable`, {}).status).toBe(204)
   const joined = api.answer('POST', `${path}/participants`, {
     nickname: '민지',
     home: { label: '노원역' },

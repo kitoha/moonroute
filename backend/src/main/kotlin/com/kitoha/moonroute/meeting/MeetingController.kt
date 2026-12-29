@@ -23,6 +23,10 @@ class MeetingController(private val meetings: MeetingService) {
     @GetMapping("/{code}")
     fun find(@PathVariable code: String): MeetingResponse = meetings.find(code)
 
+    @PostMapping("/{code}/timetable")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun loadTimetable(@PathVariable code: String) = meetings.loadTimetable(code)
+
     @PatchMapping("/{code}")
     fun update(
         @PathVariable code: String,

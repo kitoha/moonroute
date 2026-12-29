@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { type SubmitEvent, useRef, useState } from 'react'
+import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError, isTooManyRequests } from '../api/client'
 import {
   addParticipant,
+  loadTimetable,
   type Meeting,
   type NewParticipant,
   type Participant,
@@ -102,6 +103,10 @@ export function JoinMeeting({
   const [home, setHome] = useState<Place | null>(draft?.home ?? null)
   const [showsErrors, setShowsErrors] = useState(false)
   const [isHomeMissing, setIsHomeMissing] = useState(false)
+
+  useEffect(() => {
+    loadTimetable(meeting.code).catch(() => {})
+  }, [meeting.code])
 
   const nicknameError = nickname.trim() ? null : '이름을 입력해 주세요'
   const homeError = isHomeMissing && !home ? '검색한 뒤 목록에서 골라 주세요' : null

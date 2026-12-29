@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Primary
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.concurrent.CopyOnWriteArrayList
@@ -32,18 +33,29 @@ class MeetingApiTestConfiguration {
 
 class ScriptedLastTrain : LastTrainCalculator {
     val queries = CopyOnWriteArrayList<LastTrainQuery>()
+    val loadedTimetables = CopyOnWriteArrayList<Pair<LocalDate, DayType>>()
 
     @Volatile
     var answer: (LastTrainQuery) -> LastTrainResult = { noRoute }
 
+    @Volatile
+    var onTimetableLoad: () -> Unit = {}
+
     fun reset() {
         queries.clear()
+        loadedTimetables.clear()
+        onTimetableLoad = {}
         answer = { noRoute }
     }
 
     override fun calculate(query: LastTrainQuery): LastTrainResult {
         queries.add(query)
         return answer(query)
+    }
+
+    override fun loadTimetable(meetDate: LocalDate, dayType: DayType) {
+        loadedTimetables.add(meetDate to dayType)
+        onTimetableLoad()
     }
 
     private companion object {

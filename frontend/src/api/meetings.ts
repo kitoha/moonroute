@@ -86,6 +86,10 @@ export function fetchMeeting(code: string, signal?: AbortSignal) {
   return requestJson<Meeting>(meetingPath(code), { signal })
 }
 
+export function loadTimetable(code: string) {
+  return requestWithoutContent(`${meetingPath(code)}/timetable`, { method: 'POST' })
+}
+
 export function updateMeeting(code: string, ownerToken: string, update: MeetingUpdate) {
   return requestJson<Meeting>(meetingPath(code), {
     method: 'PATCH',
