@@ -30,11 +30,19 @@ export function removeParticipantAccess(code: string, participantId: string) {
   })
 }
 
+export function findParticipantAccess(
+  { participants }: MeetingAccess,
+  participantId: string | undefined,
+) {
+  return participants.find(({ id }) => id === participantId)
+}
+
 export function findRemovalToken(
-  { ownerToken, participants }: MeetingAccess,
+  access: MeetingAccess,
   participantId: string,
 ): RemovalToken | null {
-  const ownEntry = participants.find(({ id }) => id === participantId)
+  const { ownerToken } = access
+  const ownEntry = findParticipantAccess(access, participantId)
   if (ownEntry) {
     return { kind: 'edit', value: ownEntry.editToken }
   }

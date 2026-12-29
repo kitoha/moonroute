@@ -20,7 +20,7 @@ class CrossOriginConfiguration {
     fun crossOriginFilter(properties: CrossOriginProperties): FilterRegistrationBean<CorsFilter> {
         val policy = CorsConfiguration().apply {
             allowedOrigins = properties.allowedOrigins
-            allowedMethods = listOf("GET", "POST", "DELETE")
+            allowedMethods = listOf("GET", "POST", "PATCH", "DELETE")
             allowedHeaders = listOf(HttpHeaders.CONTENT_TYPE, "X-Edit-Token", "X-Owner-Token")
             exposedHeaders = listOf(HttpHeaders.RETRY_AFTER)
             allowCredentials = false

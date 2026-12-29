@@ -12,6 +12,12 @@ class AddParticipantRequest(nickname: String, @field:Valid val home: HomeRequest
     val nickname: String = nickname.trim()
 }
 
+class UpdateParticipantRequest(nickname: String, @field:Valid val home: HomeRequest?) {
+    @field:Size(min = 1, max = 20)
+    @field:VisibleText
+    val nickname: String = nickname.trim()
+}
+
 class HomeRequest(
     label: String,
     @field:DecimalMin(MIN_LAT)

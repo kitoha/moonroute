@@ -89,6 +89,10 @@ function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
   const comparesDeadlines = participants.filter(isCalculated).length > 1
   const candidateToken = removal.candidate && findRemovalToken(access, removal.candidate.id)
 
+  function editPathOf({ id }: Participant) {
+    return `/m/${code}/participants/${id}/edit`
+  }
+
   function ownerLabelFor(participant: Participant) {
     if (!enteredHere.includes(participant)) {
       return null
@@ -122,6 +126,7 @@ function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
             deadlineAt={onlyEntry.deadlineAt}
             route={onlyEntry.route}
             meetDate={meetDate}
+            editPath={editPathOf(onlyEntry)}
           />
         )}
 
@@ -163,6 +168,7 @@ function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
                       leavesFirst={comparesDeadlines && participant.deadlineAt === endAt}
                       ownerLabel={ownerLabelFor(participant)}
                       showsRoute={participant !== onlyEntry}
+                      editPath={enteredHere.includes(participant) ? editPathOf(participant) : null}
                       onRemove={
                         findRemovalToken(access, participant.id)
                           ? () => removal.request(participant)
@@ -199,9 +205,10 @@ type OwnLastTrainProps = {
   deadlineAt: string
   route: NonNullable<Participant['route']>
   meetDate: string
+  editPath: string
 }
 
-function OwnLastTrain({ nickname, deadlineAt, route, meetDate }: OwnLastTrainProps) {
+function OwnLastTrain({ nickname, deadlineAt, route, meetDate, editPath }: OwnLastTrainProps) {
   return (
     <section
       aria-label="내 막차"
@@ -215,6 +222,13 @@ function OwnLastTrain({ nickname, deadlineAt, route, meetDate }: OwnLastTrainPro
       <p className="text-[13px] text-ink-muted leading-normal">
         걷는 시간과 여유 시간을 빼고 계산한 출발 시각이에요.
       </p>
+      <Link
+        to={editPath}
+        viewTransition
+        className="-my-2 flex min-h-11 items-center self-start text-[13px] text-accent-pale"
+      >
+        집이나 이름 바꾸기 ›
+      </Link>
     </section>
   )
 }

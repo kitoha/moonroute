@@ -10,6 +10,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.MockMvcResultMatchersDsl
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 
 @Import(TestcontainersConfiguration::class, FixedClockConfiguration::class)
@@ -36,6 +37,7 @@ class RateLimitApiTest(@Autowired private val mockMvc: MockMvc) {
         repeat(30) { addParticipant("zzzzzz%02d".format(it)).andExpect { status { isBadRequest() } } }
 
         addParticipant("another1").andExpect { status { isTooManyRequests() } }
+        updateParticipant("another1").andExpect { status { isTooManyRequests() } }
     }
 
     @Test
@@ -65,6 +67,12 @@ class RateLimitApiTest(@Autowired private val mockMvc: MockMvc) {
             contentType = MediaType.APPLICATION_JSON
             content = "{}"
         }.andExpect(expect)
+
+    private fun updateParticipant(code: String) = mockMvc.patch("/api/meetings/$code/participants/not-a-uuid") {
+        header("X-Forwarded-For", "3.3.3.3")
+        contentType = MediaType.APPLICATION_JSON
+        content = "{}"
+    }
 
     private fun addParticipant(code: String) = mockMvc.post("/api/meetings/$code/participants") {
         header("X-Forwarded-For", "3.3.3.3")

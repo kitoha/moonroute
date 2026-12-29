@@ -25,6 +25,7 @@ import org.springframework.mock.web.MockHttpServletResponse
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
@@ -188,6 +189,70 @@ class ParticipantApiTest(
     }
 
     @Test
+    fun recalculatesOwnHomeWithEditToken() {
+        val added = addSuccessfully()
+        lastTrain.reset()
+        lastTrain.answer = { done }
+
+        val response = update(added, """{"nickname":" 지훈 ","home":{"label":" 노원역 ","lat":37.6551,"lng":127.0614}}""")
+
+        assertEquals(200, response.status)
+        val updated = json.readTree(response.contentAsByteArray)
+        assertEquals(added["participantId"], updated["id"])
+        assertEquals("지훈", updated["nickname"].asString())
+        assertEquals("노원역", updated["homeLabel"].asString())
+        assertEquals("DONE", updated["status"].asString())
+        assertEquals(updated, findMeeting()["participants"].single())
+        assertEquals("2026-12-23T14:12:00Z", findMeeting()["endAt"].asString())
+        assertEquals(GeoPoint(37.6551, 127.0614), lastTrain.queries.single().home)
+        assertEquals(204, delete(added["participantId"].asString(), editToken = added["editToken"].asString()).status)
+    }
+
+    @Test
+    fun renamesWithoutCalculatingAgain() {
+        lastTrain.answer = { done }
+        val added = addSuccessfully()
+        lastTrain.reset()
+
+        assertEquals(200, update(added, """{"nickname":"민지B"}""").status)
+
+        val participant = findMeeting()["participants"].single()
+        assertEquals("민지B", participant["nickname"].asString())
+        assertEquals("일산동", participant["homeLabel"].asString())
+        assertEquals(added["participant"]["route"], participant["route"])
+        assertTrue(lastTrain.queries.isEmpty())
+    }
+
+    @Test
+    fun forbidsUpdatingWithoutOwnEditTokenBeforeCalculating() {
+        val added = addSuccessfully()
+        val othersToken = addSuccessfully()["editToken"].asString()
+        lastTrain.reset()
+
+        listOf(null, othersToken, meeting.ownerToken).forEach { token ->
+            assertProblem(update(added, body("바뀜"), editToken = token), 403, "FORBIDDEN")
+        }
+        assertProblem(update(added, body("바뀜"), code = createMeeting().code), 404, "PARTICIPANT_NOT_FOUND")
+        assertProblem(update(added, body(nickname = " ")), 400, "INVALID_REQUEST")
+        assertProblem(update(added, body(label = " ")), 400, "INVALID_REQUEST")
+        assertTrue(lastTrain.queries.isEmpty())
+        assertTrue(findMeeting()["participants"].all { it["nickname"].asString() == "민지" })
+    }
+
+    @Test
+    fun doesNotBringBackParticipantDeletedDuringCalculation() {
+        val added = addSuccessfully()
+        val id = added["participantId"].asString()
+        lastTrain.answer = {
+            assertEquals(204, delete(id, ownerToken = meeting.ownerToken).status)
+            done
+        }
+
+        assertProblem(update(added, body()), 404, "PARTICIPANT_NOT_FOUND")
+        assertEquals(0, participants.count())
+    }
+
+    @Test
     fun deletesOwnParticipantWithEditToken() {
         lastTrain.answer = { done }
         val added = addSuccessfully()
@@ -264,6 +329,7 @@ class ParticipantApiTest(
         clock.now = Instant.parse("2026-12-25T15:00:00Z")
 
         assertProblem(add(body()), 410, "MEETING_EXPIRED")
+        assertProblem(update(added, body()), 410, "MEETING_EXPIRED")
         assertProblem(
             delete(added["participantId"].asString(), editToken = added["editToken"].asString()),
             410,
@@ -366,6 +432,19 @@ class ParticipantApiTest(
         assertEquals(201, response.status)
         return json.readTree(response.contentAsByteArray)
     }
+
+    private fun update(
+        added: JsonNode,
+        content: String,
+        editToken: String? = added["editToken"].asString(),
+        code: String = meeting.code,
+    ): MockHttpServletResponse = mockMvc
+        .patch("/api/meetings/$code/participants/${added["participantId"].asString()}") {
+            contentType = MediaType.APPLICATION_JSON
+            this.content = content
+            editToken?.let { header("X-Edit-Token", it) }
+        }.andReturn()
+        .response
 
     private fun delete(
         id: String,

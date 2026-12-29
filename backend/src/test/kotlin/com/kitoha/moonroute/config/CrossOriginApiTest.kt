@@ -72,13 +72,13 @@ class CrossOriginApiTest(@LocalServerPort private val port: Int) {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["GET", "POST", "DELETE"])
+    @ValueSource(strings = ["GET", "POST", "PATCH", "DELETE"])
     fun acceptsPreflightForUsedMethodsAndHeaders(method: String) {
         val response = preflight(method, MISSING_MEETING, headers = "content-type,x-edit-token,x-owner-token")
 
         assertEquals(200, response.statusCode())
         assertEquals(FRONTEND, response.allowedOrigin())
-        assertEquals("GET,POST,DELETE", response.header("Access-Control-Allow-Methods"))
+        assertEquals("GET,POST,PATCH,DELETE", response.header("Access-Control-Allow-Methods"))
         assertEquals(
             "content-type, x-edit-token, x-owner-token",
             response.header("Access-Control-Allow-Headers")?.lowercase(),
@@ -88,7 +88,7 @@ class CrossOriginApiTest(@LocalServerPort private val port: Int) {
     }
 
     @ParameterizedTest
-    @CsvSource("PUT, content-type", "PATCH, content-type", "POST, x-admin-token", "POST, authorization")
+    @CsvSource("PUT, content-type", "POST, x-admin-token", "POST, authorization")
     fun refusesPreflightForAnythingElse(method: String, header: String) {
         val response = preflight(method, "/api/meetings", headers = header)
 

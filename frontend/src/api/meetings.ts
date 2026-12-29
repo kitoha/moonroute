@@ -60,6 +60,8 @@ export type NewParticipant = {
   home: { label: string; lat: number; lng: number }
 }
 
+export type ParticipantUpdate = { nickname: string; home?: NewParticipant['home'] }
+
 export type CreatedParticipant = {
   participantId: string
   editToken: string
@@ -68,6 +70,10 @@ export type CreatedParticipant = {
 
 export function meetingPath(code: string) {
   return `/api/meetings/${encodeURIComponent(code)}`
+}
+
+function participantPath(code: string, participantId: string) {
+  return `${meetingPath(code)}/participants/${encodeURIComponent(participantId)}`
 }
 
 export function createMeeting(meeting: NewMeeting) {
@@ -85,12 +91,24 @@ export function addParticipant(code: string, participant: NewParticipant) {
   })
 }
 
+export function updateParticipant(
+  code: string,
+  { id, editToken }: { id: string; editToken: string },
+  update: ParticipantUpdate,
+) {
+  return requestJson<Participant>(participantPath(code, id), {
+    method: 'PATCH',
+    headers: { 'X-Edit-Token': editToken },
+    body: update,
+  })
+}
+
 export type RemovalToken = { kind: 'edit' | 'owner'; value: string }
 
 export function removeParticipant(code: string, participantId: string, token: RemovalToken) {
   const headerName = token.kind === 'edit' ? 'X-Edit-Token' : 'X-Owner-Token'
-  return requestWithoutContent(
-    `${meetingPath(code)}/participants/${encodeURIComponent(participantId)}`,
-    { method: 'DELETE', headers: { [headerName]: token.value } },
-  )
+  return requestWithoutContent(participantPath(code, participantId), {
+    method: 'DELETE',
+    headers: { [headerName]: token.value },
+  })
 }

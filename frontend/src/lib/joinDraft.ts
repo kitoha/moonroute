@@ -4,14 +4,14 @@ type JoinDraft = { nickname: string; home: Place | null }
 
 const draftsKeptInMemory = new Map<string, JoinDraft>()
 
-export function readJoinDraft(code: string) {
-  return draftsKeptInMemory.get(code)
+export function readJoinDraft(key: string) {
+  return draftsKeptInMemory.get(key)
 }
 
-export function keepJoinDraft(code: string, draft: JoinDraft) {
-  draftsKeptInMemory.set(code, draft)
+export function keepJoinDraft(key: string, draft: JoinDraft) {
+  draftsKeptInMemory.set(key, draft)
 }
 
-export function forgetJoinDraft(code: string) {
-  draftsKeptInMemory.delete(code)
+export function forgetJoinDraft(key: string) {
+  draftsKeptInMemory.delete(key)
 }

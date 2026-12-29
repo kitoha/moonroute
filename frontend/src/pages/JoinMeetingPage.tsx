@@ -2,7 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type SubmitEvent, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ApiError, isTooManyRequests } from '../api/client'
-import { addParticipant, type Meeting, type NewParticipant } from '../api/meetings'
+import {
+  addParticipant,
+  type Meeting,
+  type NewParticipant,
+  type Participant,
+  type ParticipantUpdate,
+} from '../api/meetings'
 import type { Place } from '../api/places'
 import { Avatar } from '../components/Avatar'
 import { primaryButton } from '../components/buttonStyles'
@@ -14,7 +20,11 @@ import { PlaceCombobox } from '../components/PlaceCombobox'
 import { tooManyRequestsMessage } from '../lib/failureMessages'
 import { forgetJoinDraft, keepJoinDraft, readJoinDraft } from '../lib/joinDraft'
 import { formatLongDate } from '../lib/koreanTime'
-import { saveParticipantAccess } from '../lib/meetingAccess'
+import {
+  findParticipantAccess,
+  readMeetingAccess,
+  saveParticipantAccess,
+} from '../lib/meetingAccess'
 import { isTossScreen } from '../lib/platform'
 import { viewsWithoutHomeState } from '../lib/resultEntry'
 import { isMeetingGone, meetingQueryKey, useMeeting } from '../lib/useMeeting'
@@ -63,43 +73,61 @@ export function JoinMeetingPage() {
       meeting={meeting.data}
       isCalculating={joining.isPending || joining.isSuccess}
       error={joining.error}
-      onSubmit={joining.mutate}
+      onSubmit={({ nickname, home }) => home && joining.mutate({ nickname, home })}
     />
   )
 }
 
 type JoinMeetingProps = {
   meeting: Meeting
+  editedParticipant?: Participant
   isCalculating: boolean
   error: Error | null
-  onSubmit: (newParticipant: NewParticipant) => void
+  onSubmit: (entry: ParticipantUpdate) => void
 }
 
-function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingProps) {
-  usePageTitle(`${meeting.title} 집 입력`)
+export function JoinMeeting({
+  meeting,
+  editedParticipant,
+  isCalculating,
+  error,
+  onSubmit,
+}: JoinMeetingProps) {
+  usePageTitle(`${meeting.title} ${editedParticipant ? '집 수정' : '집 입력'}`)
   const nicknameInput = useRef<HTMLInputElement>(null)
   const homeInput = useRef<HTMLInputElement>(null)
-  const [draft] = useState(() => readJoinDraft(meeting.code))
-  const [nickname, setNickname] = useState(draft?.nickname ?? '')
+  const draftKey = editedParticipant?.id ?? meeting.code
+  const [draft] = useState(() => readJoinDraft(draftKey))
+  const [nickname, setNickname] = useState(draft?.nickname ?? editedParticipant?.nickname ?? '')
   const [home, setHome] = useState<Place | null>(draft?.home ?? null)
   const [showsErrors, setShowsErrors] = useState(false)
+  const [isHomeMissing, setIsHomeMissing] = useState(false)
 
   const nicknameError = nickname.trim() ? null : '이름을 입력해 주세요'
-  const homeError = home ? null : '검색한 뒤 목록에서 골라 주세요'
+  const homeError = isHomeMissing && !home ? '검색한 뒤 목록에서 골라 주세요' : null
+  const sameNamed = meeting.participants.find(
+    (participant) =>
+      participant.id !== editedParticipant?.id && participant.nickname === nickname.trim(),
+  )
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    const keepsCurrentHome = editedParticipant && !homeInput.current?.value.trim()
+    const lacksHome = !home && !keepsCurrentHome
     setShowsErrors(true)
+    setIsHomeMissing(lacksHome)
     if (isCalculating) {
       return
     }
     if (nicknameError) {
       nicknameInput.current?.focus()
-    } else if (!home) {
+    } else if (lacksHome) {
       homeInput.current?.focus()
     } else {
-      const { label, lat, lng } = home
-      onSubmit({ nickname: nickname.trim(), home: { label, lat, lng } })
+      onSubmit({
+        nickname: nickname.trim(),
+        ...(home && { home: { label: home.label, lat: home.lat, lng: home.lng } }),
+      })
     }
   }
 
@@ -109,7 +137,7 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
       <form noValidate onSubmit={submit} className="group flex flex-1 flex-col">
         <main className="flex flex-1 flex-col gap-6 px-6 pt-7 pb-10">
           <h1 className="font-semibold text-[28px] leading-tight tracking-[-0.5px]">
-            집이 어디예요?
+            {editedParticipant ? '어디로 바꿀까요?' : '집이 어디예요?'}
           </h1>
           <TextField
             id="nickname"
@@ -122,15 +150,25 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
             disabled={isCalculating}
             error={showsErrors ? nicknameError : null}
           />
+          <div role="status" className="-mt-4 text-[13px] text-ink-soft empty:hidden">
+            {sameNamed && !isCalculating && (
+              <SameNameNotice code={meeting.code} participant={sameNamed} />
+            )}
+          </div>
           <PlaceCombobox
             label="집 근처 역이나 버스 정류장"
-            placeholder="예: 잠실역, 평창동"
+            placeholder={
+              editedParticipant ? `지금: ${editedParticipant.homeLabel}` : '예: 잠실역, 평창동'
+            }
             inputRef={homeInput}
             selectedPlace={home}
             onSelect={setHome}
             disabled={isCalculating}
-            error={showsErrors ? homeError : null}
+            error={homeError}
           />
+          {editedParticipant && (
+            <p className="-mt-4 text-[13px] text-ink-muted">비워 두면 집은 그대로 둬요.</p>
+          )}
           <div>
             <p className="flex items-start gap-2.5 rounded-field bg-accent-deep px-4 py-3.5 text-ink-soft text-sm leading-normal">
               <LockIcon className="mt-px size-4.5 flex-none text-accent" />집 좌표는 막차 계산에만
@@ -141,7 +179,7 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
               <Link
                 to="/privacy"
                 viewTransition
-                onClick={() => keepJoinDraft(meeting.code, { nickname, home })}
+                onClick={() => keepJoinDraft(draftKey, { nickname, home })}
                 className={privacyLink}
               >
                 개인정보 처리방침
@@ -161,7 +199,7 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
             </p>
           )}
           <button type="submit" disabled={isCalculating} className={primaryButton}>
-            {isCalculating ? '막차 계산 중' : '내 막차 계산하기'}
+            {isCalculating ? '막차 계산 중' : editedParticipant ? '수정하기' : '내 막차 계산하기'}
           </button>
           <p role="status" className="sr-only">
             {isCalculating ? '막차 계산 중이에요' : null}
@@ -172,10 +210,29 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
             viewTransition
             className="flex min-h-11 items-center self-center px-4 pt-1 text-[15px] text-accent"
           >
-            입력 없이 결과 보기
+            {editedParticipant ? '그만두기' : '입력 없이 결과 보기'}
           </Link>
         </div>
       </form>
+    </>
+  )
+}
+
+function SameNameNotice({ code, participant }: { code: string; participant: Participant }) {
+  const { id, nickname } = participant
+  if (!findParticipantAccess(readMeetingAccess(code), id)) {
+    return `이미 ‘${nickname}’ 님이 있어요. 다른 사람이라면 ‘${nickname}B’처럼 구분해 주세요.`
+  }
+  return (
+    <>
+      이 기기에서 ‘{nickname}’ 이름으로 이미 입력했어요.{' '}
+      <Link
+        to={`/m/${code}/participants/${id}/edit`}
+        viewTransition
+        className="inline-flex min-h-11 items-center text-accent"
+      >
+        입력한 집 수정하기
+      </Link>
     </>
   )
 }
@@ -219,6 +276,12 @@ function MeetingSummary({ meeting }: { meeting: Meeting }) {
 }
 
 function joinFailureMessage(error: Error) {
+  if (error instanceof ApiError && error.code === 'PARTICIPANT_NOT_FOUND') {
+    return '이미 삭제된 입력이에요. 결과 화면에서 다시 추가해 주세요.'
+  }
+  if (error instanceof ApiError && error.status === 403) {
+    return '이 입력을 수정할 권한이 없어요.'
+  }
   if (isTooManyRequests(error)) {
     return tooManyRequestsMessage
   }
