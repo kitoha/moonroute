@@ -49,6 +49,15 @@ export function findRemovalToken(
   return ownerToken ? { kind: 'owner', value: ownerToken } : null
 }
 
+export function removeMeetingAccess(code: string) {
+  accessKeptInMemory.delete(code)
+  try {
+    localStorage.removeItem(storageKey(code))
+  } catch {
+    return
+  }
+}
+
 function writeMeetingAccess(code: string, access: MeetingAccess) {
   try {
     localStorage.setItem(storageKey(code), JSON.stringify(access))

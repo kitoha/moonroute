@@ -24,7 +24,9 @@ import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.patch
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import tools.jackson.databind.JsonNode
@@ -326,6 +328,96 @@ class MeetingApiTest(
             jsonPath("$.code") { value("MEETING_EXPIRED") }
         }
     }
+
+    @Test
+    fun movesMeetingWhileNobodyHasEntered() {
+        val created = create(body())
+
+        val updated = json.readTree(
+            update(created, body(title = " 신년회 ", placeName = "잠실역", meetDate = "2026-12-25"))
+                .andExpect { status { isOk() } }.andReturn().response.contentAsByteArray,
+        )
+
+        assertEquals(updated, find(created["code"].asString()))
+        assertEquals("신년회", updated["title"].asString())
+        assertEquals("잠실역", updated["placeName"].asString())
+        assertEquals("HOLIDAY", updated["dayType"].asString())
+        assertEquals("2026-12-27T15:00:00Z", updated["expiresAt"].asString())
+    }
+
+    @Test
+    fun changesOnlyTitleAfterSomeoneEntered() {
+        val created = create(body())
+        val code = created["code"].asString()
+        saveParticipant(meetings.findByCode(code)!!, "민지", ParticipantStatus.DONE, "2026-12-23T14:12:00Z")
+        val newPlace = """{"title":"바뀜","place":{"name":"잠실역","lat":37.5133,"lng":127.1001}}"""
+
+        listOf(newPlace, """{"title":"바뀜","meetDate":"2026-12-24"}""").forEach {
+            update(created, it).andExpect {
+                status { isConflict() }
+                jsonPath("$.code") { value("MEETING_HAS_PARTICIPANTS") }
+            }
+        }
+        assertEquals("강남역 송년회", find(code)["title"].asString())
+
+        update(created, """{"title":"신년회","meetDate":"2026-12-23"}""").andExpect { status { isOk() } }
+        assertEquals("신년회", find(code)["title"].asString())
+        assertEquals(1, find(code)["participantCount"].asInt())
+    }
+
+    @Test
+    fun rejectsInvalidMeetingChange() {
+        val created = create(body())
+
+        listOf(""" {"title":" "} """, """{"title":"송년회","meetDate":"2026-12-21"}""").forEach {
+            update(created, it).andExpect { status { isBadRequest() } }
+        }
+        assertEquals("2026-12-23", find(created["code"].asString())["meetDate"].asString())
+    }
+
+    @Test
+    fun deletesMeetingWithItsParticipants() {
+        val created = create(body())
+        val other = create(body())["code"].asString()
+        val code = created["code"].asString()
+        listOf(code, other).forEach {
+            saveParticipant(meetings.findByCode(it)!!, "민지", ParticipantStatus.DONE, "2026-12-23T14:12:00Z")
+        }
+
+        delete(created).andExpect { status { isNoContent() } }
+
+        delete(created).andExpect { status { isNotFound() } }
+        assertEquals(1, participants.count())
+        assertEquals(1, find(other)["participantCount"].asInt())
+    }
+
+    @Test
+    fun letsOnlyTheHostChangeOrDelete() {
+        val created = create(body())
+        val othersToken = create(body())["ownerToken"].asString()
+
+        listOf(null, othersToken).forEach { token ->
+            update(created, body(title = "바뀜"), token).andExpect { status { isForbidden() } }
+            delete(created, token).andExpect { status { isForbidden() } }
+        }
+        assertEquals("강남역 송년회", find(created["code"].asString())["title"].asString())
+
+        clock.now = Instant.parse("2026-12-25T15:00:00Z")
+        update(created, body()).andExpect { status { isGone() } }
+        delete(created).andExpect { status { isGone() } }
+    }
+
+    private fun update(created: JsonNode, content: String, ownerToken: String? = created["ownerToken"].asString()) =
+        mockMvc.patch("/api/meetings/${created["code"].asString()}") {
+            contentType = MediaType.APPLICATION_JSON
+            this.content = content
+            ownerToken?.let { header("X-Owner-Token", it) }
+        }
+
+    private fun delete(created: JsonNode, ownerToken: String? = created["ownerToken"].asString()) =
+        mockMvc.delete("/api/meetings/${created["code"].asString()}") {
+            ownerToken?.let { header("X-Owner-Token", it) }
+        }
 
     private val leg =
         RouteLeg(

@@ -4,8 +4,10 @@ import { outlineButton, primaryButton, smallButton } from '../components/buttonS
 import { ClockIcon, CloseIcon, CopyIcon, MoonIcon, ShareIcon } from '../components/icons'
 import { LinkFeedback } from '../components/LinkFeedback'
 import { LoadingScreen } from '../components/LoadingScreen'
+import { ManageMeetingLink } from '../components/ManageMeetingLink'
 import { MeetingLoadFailure } from '../components/MeetingLoadFailure'
 import { formatLongDate } from '../lib/koreanTime'
+import { readMeetingAccess } from '../lib/meetingAccess'
 import { isTossScreen } from '../lib/platform'
 import { useMeeting } from '../lib/useMeeting'
 import { useMeetingCode } from '../lib/useMeetingCode'
@@ -112,6 +114,7 @@ function ShareMeeting({ meeting }: { meeting: Meeting }) {
           <Link to={`/m/${meeting.code}/join`} viewTransition className={outlineButton}>
             나도 집 입력하기
           </Link>
+          {readMeetingAccess(meeting.code).ownerToken && <ManageMeetingLink code={meeting.code} />}
         </div>
       </main>
     </>

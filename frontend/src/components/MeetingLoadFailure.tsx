@@ -24,7 +24,7 @@ export function MeetingLoadFailure({ error, isRetrying, onRetry }: MeetingLoadFa
     return (
       <MessageScreen
         title="모임을 찾을 수 없어요"
-        description="모임 날짜 이틀 뒤가 지난 모임은 지워져요. 아직 지나지 않았다면 링크가 끝까지 복사됐는지 확인해 주세요."
+        description="모임을 만든 사람이 지웠거나, 모임 날짜 이틀 뒤가 지난 모임은 지워져요. 둘 다 아니라면 링크가 끝까지 복사됐는지 확인해 주세요."
       >
         <NewMeetingLink />
       </MessageScreen>

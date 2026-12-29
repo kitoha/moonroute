@@ -28,13 +28,15 @@ class ParticipantService(
         val result = calculateFor(meeting, request.home)
         val editToken = tokens.issue()
         val saved =
-            checkNotNull(
-                transaction.execute {
-                    val lockedMeeting = meetings.findLockedByCode(code).orThrowUnlessOpen(clock.instant())
-                    requireSeat(lockedMeeting)
+            transaction.execute {
+                val lockedMeeting = meetings.findLockedByCode(code).orThrowUnlessOpen(clock.instant())
+                requireSeat(lockedMeeting)
+                if (lockedMeeting.hasSamePlaceAndDate(meeting)) {
                     participants.save(participantOf(lockedMeeting, request, result, tokens.hash(editToken)))
-                },
-            )
+                } else {
+                    null
+                }
+            } ?: return add(code, request)
         return AddParticipantResponse(checkNotNull(saved.id), editToken, ParticipantResponse.of(saved))
     }
 

@@ -15,8 +15,13 @@ type DateFieldProps = {
 export function DateField({ today, value, onChange, error, disabled }: DateFieldProps) {
   const id = useId()
   const errorId = `${id}-error`
-  const [choice, setChoice] = useState<DateChoice>('today')
   const tomorrow = addDays(today, 1)
+  const [choice, setChoice] = useState<DateChoice>(() => {
+    if (value === today) {
+      return 'today'
+    }
+    return value === tomorrow ? 'tomorrow' : 'other'
+  })
 
   const options: { choice: DateChoice; label: string; date: string }[] = [
     { choice: 'today', label: `오늘 ${formatShortDate(today)}`, date: today },

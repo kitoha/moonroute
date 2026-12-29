@@ -20,13 +20,13 @@ internal val SEOUL: ZoneId = ZoneId.of("Asia/Seoul")
 @Table(name = "meeting")
 class Meeting(
     val code: String,
-    val title: String?,
-    val placeName: String,
-    val placeLat: Double,
-    val placeLng: Double,
-    val meetDate: LocalDate,
+    var title: String?,
+    var placeName: String,
+    var placeLat: Double,
+    var placeLng: Double,
+    var meetDate: LocalDate,
     @Enumerated(EnumType.STRING)
-    val dayType: DayType,
+    var dayType: DayType,
     val ownerTokenHash: String?,
 ) {
     @Id
@@ -36,7 +36,19 @@ class Meeting(
     @CreationTimestamp
     val createdAt: Instant? = null
 
-    val expiresAt: Instant = meetDate.plusDays(DAYS_UNTIL_LINK_CLOSES).atStartOfDay(SEOUL).toInstant()
+    var expiresAt: Instant = linkClosingTime(meetDate)
 
     fun isExpiredAt(now: Instant): Boolean = !now.isBefore(expiresAt)
+
+    fun moveTo(date: LocalDate, dayType: DayType) {
+        meetDate = date
+        this.dayType = dayType
+        expiresAt = linkClosingTime(date)
+    }
+
+    fun hasSamePlaceAndDate(other: Meeting): Boolean =
+        placeLat == other.placeLat && placeLng == other.placeLng && meetDate == other.meetDate
 }
+
+private fun linkClosingTime(meetDate: LocalDate): Instant =
+    meetDate.plusDays(DAYS_UNTIL_LINK_CLOSES).atStartOfDay(SEOUL).toInstant()
