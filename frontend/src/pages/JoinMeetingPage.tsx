@@ -106,7 +106,7 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
   return (
     <>
       <MeetingSummary meeting={meeting} />
-      <form noValidate onSubmit={submit} className="flex flex-1 flex-col">
+      <form noValidate onSubmit={submit} className="group flex flex-1 flex-col">
         <main className="flex flex-1 flex-col gap-6 px-6 pt-7 pb-10">
           <h1 className="font-semibold text-[28px] leading-tight tracking-[-0.5px]">
             집이 어디예요?
@@ -154,7 +154,7 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
           </div>
         </main>
 
-        <div className="sticky bottom-0 flex flex-col border-surface border-t bg-section px-6 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <div className="sticky bottom-0 group-has-[[role=combobox][aria-expanded=true]]:static flex flex-col border-surface border-t bg-section px-6 pt-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {error && (
             <p role="alert" className="mb-3 text-center text-sm text-warning">
               {joinFailureMessage(error)}

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type KeyboardEvent, type Ref, useId, useState } from 'react'
+import { type KeyboardEvent, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { isTooManyRequests } from '../api/client'
 import { type Place, searchPlaces } from '../api/places'
 import { tooManyRequestsMessage } from '../lib/failureMessages'
@@ -36,6 +36,7 @@ export function PlaceCombobox({
   const descriptionId = `${id}-description`
   const optionId = (index: number) => `${id}-option-${index}`
 
+  const field = useRef<HTMLDivElement>(null)
   const [inputText, setInputText] = useState(selectedPlace?.name ?? '')
   const [isOpen, setIsOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
@@ -55,6 +56,18 @@ export function PlaceCombobox({
   const isListVisible = places.length > 0
   const activePlace = places[activeIndex]
   const searchFailed = isPanelOpen && isKeywordSettled && search.isError && !search.isFetching
+
+  useEffect(() => {
+    if (isListVisible) {
+      field.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [isListVisible])
+
+  function reopenSearch() {
+    if (!selectedPlace) {
+      setIsOpen(true)
+    }
+  }
 
   function changeText(text: string) {
     setInputText(text)
@@ -117,7 +130,7 @@ export function PlaceCombobox({
         : '역과 정류장을 검색하지 못했어요'
     }
     if (places.length === 0) {
-      return '찾는 곳이 없어요. 역이나 버스 정류장 이름을 확인해 주세요'
+      return '찾는 곳이 없어요. 주소 대신 잠실역처럼 역이나 버스 정류장 이름으로 검색해 주세요'
     }
     return `${places.length}곳을 찾았어요. 목록에서 골라 주세요`
   }
@@ -128,7 +141,7 @@ export function PlaceCombobox({
     .join(' ')
 
   return (
-    <div className="flex flex-col gap-2">
+    <div ref={field} className="flex scroll-mt-16 flex-col gap-2">
       <label htmlFor={inputId} className={fieldLabel}>
         {label}
       </label>
@@ -155,6 +168,8 @@ export function PlaceCombobox({
           aria-describedby={describedBy || undefined}
           onChange={(event) => changeText(event.target.value)}
           onKeyDown={handleKeyDown}
+          onFocus={reopenSearch}
+          onClick={reopenSearch}
           onBlur={() => setIsOpen(false)}
           className={`${textInput} rounded-full pr-12 pl-11`}
         />
