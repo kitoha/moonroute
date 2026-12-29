@@ -12,6 +12,7 @@ import { PlaceCombobox } from '../components/PlaceCombobox'
 import { dailyMeetingLimitMessage, tooManyRequestsMessage } from '../lib/failureMessages'
 import { addDays, addOneYear, koreanToday } from '../lib/koreanTime'
 import { saveOwnerToken } from '../lib/meetingAccess'
+import { isTossScreen } from '../lib/platform'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const maximumTitleLength = 50
@@ -62,17 +63,19 @@ export function CreateMeetingPage() {
 
   return (
     <>
-      <header className="grid h-13 grid-cols-[2.75rem_1fr_2.75rem] items-center border-surface border-b px-3">
-        <Link
-          to="/"
-          viewTransition
-          aria-label="뒤로"
-          className="flex size-11 items-center justify-center"
-        >
-          <BackIcon className="size-5.5" />
-        </Link>
-        <span className="text-center font-semibold text-[17px]">새 모임</span>
-      </header>
+      {!isTossScreen() && (
+        <header className="grid h-13 grid-cols-[2.75rem_1fr_2.75rem] items-center border-surface border-b px-3">
+          <Link
+            to="/"
+            viewTransition
+            aria-label="뒤로"
+            className="flex size-11 items-center justify-center"
+          >
+            <BackIcon className="size-5.5" />
+          </Link>
+          <span className="text-center font-semibold text-[17px]">새 모임</span>
+        </header>
+      )}
 
       <form noValidate onSubmit={submit} className="flex flex-1 flex-col">
         <main className="flex flex-1 flex-col gap-7 px-6 pt-8 pb-10">

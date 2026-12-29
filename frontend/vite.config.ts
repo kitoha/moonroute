@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 import { apiServer } from './plugins/apiServer.ts'
 import { linkPreview } from './plugins/linkPreview.ts'
 import { operatorNotice } from './plugins/operatorNotice.ts'
+import { tossScreen } from './plugins/tossScreen.ts'
 
 const backendUrl = 'http://localhost:8080'
 
@@ -14,6 +15,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       tailwindcss(),
+      tossScreen(mode),
       linkPreview(environment.SITE_URL),
       operatorNotice(environment),
       apiServer(environment),

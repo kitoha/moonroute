@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { outlineButton, primaryButton } from '../components/buttonStyles'
 import { HowItWorksLink } from '../components/HowItWorksLink'
 import { LockIcon, MoonIcon } from '../components/icons'
+import { isTossScreen } from '../lib/platform'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const exampleParticipants = [
@@ -10,9 +11,14 @@ const exampleParticipants = [
   { nickname: '서연', summary: '정자역 · 신분당선', deadline: '23:41' },
 ]
 
-const steps = [
+const describeSteps = () => [
   { title: '모임 만들기', description: '장소와 날짜만 정하면 링크가 생겨요.' },
-  { title: '단톡방에 공유', description: '링크를 누르면 앱 설치 없이 열려요.' },
+  {
+    title: '단톡방에 공유',
+    description: isTossScreen()
+      ? '만든 링크를 친구들에게 보내요.'
+      : '링크를 누르면 앱 설치 없이 열려요.',
+  },
   { title: '각자 집 입력', description: '집 근처 역이나 정류장만 넣으면 막차 시각이 계산돼요.' },
 ]
 
@@ -23,22 +29,7 @@ export function HomePage() {
 
   return (
     <>
-      <header className="flex h-11 items-center justify-between px-5">
-        <span className="flex items-center gap-1.5 font-semibold text-sm">
-          <MoonIcon className="size-3.5" />
-          moonroute
-        </span>
-        <a href="#steps" className="flex min-h-11 items-center px-1 text-xs">
-          사용 방법
-        </a>
-      </header>
-
-      <div className="sticky top-0 z-10 flex h-13 items-center justify-between border-white/10 border-b bg-section/80 px-5 backdrop-blur-xl backdrop-saturate-150">
-        <span className="font-semibold text-[19px]">막차 계산기</span>
-        <Link to="/new" viewTransition className="flex min-h-11 items-center">
-          <span className="rounded-full bg-primary px-3.5 py-1.5 text-white text-xs">시작하기</span>
-        </Link>
-      </div>
+      {!isTossScreen() && <WebTopBars />}
 
       <main>
         <section className="flex flex-col items-center gap-3 px-6 pt-14 pb-18 text-center">
@@ -56,7 +47,7 @@ export function HomePage() {
               모임 만들기
             </Link>
             <a href="#steps" className={outlineButton}>
-              알아보기
+              {isTossScreen() ? '사용 방법 보기' : '알아보기'}
             </a>
           </div>
           <ResultPreview />
@@ -81,7 +72,7 @@ export function HomePage() {
             충분해요.
           </h2>
           <ol className="flex flex-col gap-3">
-            {steps.map((step, index) => (
+            {describeSteps().map((step, index) => (
               <li
                 key={step.title}
                 className="rounded-card border border-paper-line bg-paper-card p-6"
@@ -140,6 +131,29 @@ export function HomePage() {
           </Link>
         </div>
       </footer>
+    </>
+  )
+}
+
+function WebTopBars() {
+  return (
+    <>
+      <header className="flex h-11 items-center justify-between px-5">
+        <span className="flex items-center gap-1.5 font-semibold text-sm">
+          <MoonIcon className="size-3.5" />
+          moonroute
+        </span>
+        <a href="#steps" className="flex min-h-11 items-center px-1 text-xs">
+          사용 방법
+        </a>
+      </header>
+
+      <div className="sticky top-0 z-10 flex h-13 items-center justify-between border-white/10 border-b bg-section/80 px-5 backdrop-blur-xl backdrop-saturate-150">
+        <span className="font-semibold text-[19px]">막차 계산기</span>
+        <Link to="/new" viewTransition className="flex min-h-11 items-center">
+          <span className="rounded-full bg-primary px-3.5 py-1.5 text-white text-xs">시작하기</span>
+        </Link>
+      </div>
     </>
   )
 }
