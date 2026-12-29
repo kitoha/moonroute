@@ -53,6 +53,8 @@ export type NewMeeting = {
   meetDate: string
 }
 
+export type MeetingUpdate = Pick<NewMeeting, 'title'> & Partial<NewMeeting>
+
 export type CreatedMeeting = { code: string; ownerToken: string }
 
 export type NewParticipant = {
@@ -82,6 +84,21 @@ export function createMeeting(meeting: NewMeeting) {
 
 export function fetchMeeting(code: string, signal?: AbortSignal) {
   return requestJson<Meeting>(meetingPath(code), { signal })
+}
+
+export function updateMeeting(code: string, ownerToken: string, update: MeetingUpdate) {
+  return requestJson<Meeting>(meetingPath(code), {
+    method: 'PATCH',
+    headers: { 'X-Owner-Token': ownerToken },
+    body: update,
+  })
+}
+
+export function removeMeeting(code: string, ownerToken: string) {
+  return requestWithoutContent(meetingPath(code), {
+    method: 'DELETE',
+    headers: { 'X-Owner-Token': ownerToken },
+  })
 }
 
 export function addParticipant(code: string, participant: NewParticipant) {

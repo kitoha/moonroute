@@ -13,6 +13,12 @@ class CreateMeetingRequest(title: String, @field:Valid val place: PlaceRequest, 
     val title: String = title.trim()
 }
 
+class UpdateMeetingRequest(title: String, @field:Valid val place: PlaceRequest?, val meetDate: LocalDate?) {
+    @field:Size(min = 1, max = 50)
+    @field:VisibleText
+    val title: String = title.trim()
+}
+
 class PlaceRequest(
     name: String,
     @field:DecimalMin(MIN_LAT)

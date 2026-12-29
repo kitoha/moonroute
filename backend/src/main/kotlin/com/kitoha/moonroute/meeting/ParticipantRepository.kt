@@ -19,6 +19,10 @@ interface ParticipantRepository : JpaRepository<Participant, UUID> {
     fun countByMeetingId(meetingId: UUID): Long
 
     @Modifying
+    @Query("delete from Participant p where p.meeting.id = :meetingId")
+    fun deleteRowsByMeetingId(meetingId: UUID): Int
+
+    @Modifying
     @Query("delete from Participant p where p.id = :id")
     fun deleteRowById(id: UUID): Int
 }

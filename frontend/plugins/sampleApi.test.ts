@@ -39,6 +39,17 @@ test('makes a meeting, adds a home and removes it', () => {
   expect(api.answer('GET', path, {}).body).toMatchObject({ participantCount: 0, endAt: null })
 })
 
+test('changes and removes a meeting', () => {
+  const api = createSampleApi(() => noon)
+  const path = `/api/meetings/${sampleMeetingCode}`
+  expect(api.answer('PATCH', path, { title: '신년회' }).body).toMatchObject({
+    title: '신년회',
+    placeName: '강남역',
+  })
+  expect(api.answer('DELETE', path, {}).status).toBe(204)
+  expect(api.answer('GET', path, {}).status).toBe(404)
+})
+
 test('answers 404 for an unknown meeting', () => {
   expect(createSampleApi().answer('GET', '/api/meetings/unknown', {}).status).toBe(404)
 })

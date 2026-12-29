@@ -8,12 +8,13 @@ import { HowItWorksLink } from '../components/HowItWorksLink'
 import { CopyIcon, ShareIcon } from '../components/icons'
 import { LinkFeedback } from '../components/LinkFeedback'
 import { LoadingScreen } from '../components/LoadingScreen'
+import { ManageMeetingLink } from '../components/ManageMeetingLink'
 import { MeetingClock } from '../components/MeetingClock'
 import { MeetingEndTime } from '../components/MeetingEndTime'
 import { MeetingLoadFailure } from '../components/MeetingLoadFailure'
 import { ParticipantRow } from '../components/ParticipantRow'
 import { RefreshButton } from '../components/RefreshButton'
-import { RemoveParticipantDialog } from '../components/RemoveParticipantDialog'
+import { RemovalDialog } from '../components/RemovalDialog'
 import { RouteLegs } from '../components/RouteLegs'
 import { formatLongDate } from '../lib/koreanTime'
 import { findRemovalToken, readMeetingAccess } from '../lib/meetingAccess'
@@ -186,11 +187,18 @@ function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
           막차 시각은 참고용이에요. 출발 전에 지도 앱에서 한 번 더 확인하세요.
         </p>
         <HowItWorksLink className="self-start px-6 text-[13px]" />
-        <ResultActions code={code} title={title} hasOwnEntry={enteredHere.length > 0} />
+        <ResultActions
+          code={code}
+          title={title}
+          hasOwnEntry={enteredHere.length > 0}
+          isHost={access.ownerToken !== undefined}
+        />
       </main>
 
-      <RemoveParticipantDialog
-        participant={removal.candidate}
+      <RemovalDialog
+        isRequested={removal.candidate !== null}
+        title={`${removal.candidate?.nickname} 님을 삭제할까요?`}
+        description="종료 시각에서 바로 빠져요. 되돌리려면 집을 다시 입력해야 해요."
         isRemoving={removal.isRemoving}
         failureMessage={removal.failureMessage}
         onConfirm={() => candidateToken && removal.confirm(candidateToken)}
@@ -233,9 +241,9 @@ function OwnLastTrain({ nickname, deadlineAt, route, meetDate, editPath }: OwnLa
   )
 }
 
-type ResultActionsProps = { code: string; title: string; hasOwnEntry: boolean }
+type ResultActionsProps = { code: string; title: string; hasOwnEntry: boolean; isHost: boolean }
 
-function ResultActions({ code, title, hasOwnEntry }: ResultActionsProps) {
+function ResultActions({ code, title, hasOwnEntry, isHost }: ResultActionsProps) {
   const link = useMeetingLink(code, title)
 
   return (
@@ -263,6 +271,7 @@ function ResultActions({ code, title, hasOwnEntry }: ResultActionsProps) {
           집 입력하기
         </Link>
       )}
+      {isHost && <ManageMeetingLink code={code} />}
     </div>
   )
 }

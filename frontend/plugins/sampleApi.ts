@@ -116,6 +116,17 @@ export function createSampleApi(now = () => Date.now()) {
     if (method === 'GET' && !resource) {
       return { status: 200, body: describeMeeting(meeting) }
     }
+    if (method === 'PATCH' && !resource) {
+      const place = body.place as { name: string } | undefined
+      meeting.title = String(body.title)
+      meeting.placeName = place?.name ?? meeting.placeName
+      meeting.meetDate = String(body.meetDate ?? meeting.meetDate)
+      return { status: 200, body: describeMeeting(meeting) }
+    }
+    if (method === 'DELETE' && !resource) {
+      meetings.delete(code)
+      return { status: 204 }
+    }
     if (method === 'POST' && resource === 'participants') {
       const home = body.home as { label: string }
       const order = meeting.participants.length

@@ -189,6 +189,23 @@ class ParticipantApiTest(
     }
 
     @Test
+    fun calculatesAgainWhenHostMovesMeetingDuringCalculation() {
+        val moved = UpdateMeetingRequest("송년회", PlaceRequest("잠실역", 37.5133, 127.1001), LocalDate.of(2026, 12, 24))
+        lastTrain.answer = {
+            if (lastTrain.queries.size == 1) meetingService.update(meeting.code, meeting.ownerToken, moved)
+            done
+        }
+
+        addSuccessfully()
+
+        val lastQuery = lastTrain.queries.last()
+        assertEquals(2, lastTrain.queries.size)
+        assertEquals(GeoPoint(37.5133, 127.1001), lastQuery.place)
+        assertEquals(LocalDate.of(2026, 12, 24), lastQuery.meetDate)
+        assertEquals(1, participants.count())
+    }
+
+    @Test
     fun recalculatesOwnHomeWithEditToken() {
         val added = addSuccessfully()
         lastTrain.reset()

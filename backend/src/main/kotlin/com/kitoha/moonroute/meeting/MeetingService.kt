@@ -61,6 +61,49 @@ class MeetingService(
         return MeetingResponse.of(meeting, participants.findAllByMeetingIdOrderByDeadlineAtAscCreatedAtAsc(meetingId))
     }
 
+    @Transactional
+    fun update(code: String, ownerToken: String?, request: UpdateMeetingRequest): MeetingResponse {
+        val meeting = lockOwned(code, ownerToken)
+        val entered = participants.findAllByMeetingIdOrderByDeadlineAtAscCreatedAtAsc(checkNotNull(meeting.id))
+        val newDate = request.meetDate?.takeIf { it != meeting.meetDate }
+        if (entered.isNotEmpty() && (request.place != null || newDate != null)) {
+            throw ApiException(ErrorCode.MEETING_HAS_PARTICIPANTS)
+        }
+        meeting.title = request.title
+        request.place?.let {
+            meeting.placeName = it.name
+            meeting.placeLat = it.lat
+            meeting.placeLng = it.lng
+        }
+        newDate?.let {
+            requireSelectableDate(it)
+            meeting.moveTo(it, dayTypes.resolve(it))
+        }
+        return MeetingResponse.of(meeting, entered)
+    }
+
+    @Transactional
+    fun delete(code: String, ownerToken: String?) {
+        val meeting = lockOwned(code, ownerToken)
+        participants.deleteRowsByMeetingId(checkNotNull(meeting.id))
+        meetings.delete(meeting)
+    }
+
+    private fun lockOwned(code: String, ownerToken: String?): Meeting {
+        val meeting = (
+            if (isLinkCode(
+                    code,
+                )
+            ) {
+                meetings.findLockedByCode(code)
+            } else {
+                null
+            }
+            ).orThrowUnlessOpen(clock.instant())
+        if (!tokens.matches(ownerToken, meeting.ownerTokenHash)) throw ApiException(ErrorCode.FORBIDDEN)
+        return meeting
+    }
+
     private fun requireSelectableDate(meetDate: LocalDate) {
         val today = LocalDate.now(clock.withZone(SEOUL))
         if (meetDate !in today.minusDays(1)..today.plusYears(1)) throw ApiException(ErrorCode.INVALID_REQUEST)
