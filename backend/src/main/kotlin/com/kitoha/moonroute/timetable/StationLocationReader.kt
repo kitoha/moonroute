@@ -6,11 +6,12 @@ class StationLocationReader(private val file: Path) {
     fun read(): List<StationLocation> {
         val listed = mutableListOf<StationLocation>()
         XlsxSheetReader(file).forEachRow { row ->
-            val line = linesByName[row.getOrElse(LINE_COLUMN) { "" }] ?: return@forEachRow
+            val listedLine = linesByName[row.getOrElse(LINE_COLUMN) { "" }] ?: return@forEachRow
             val lat = row.getOrElse(LAT_COLUMN) { "" }.toDoubleOrNull() ?: return@forEachRow
             val lng = row.getOrElse(LNG_COLUMN) { "" }.toDoubleOrNull() ?: return@forEachRow
-            val name = StationNames.onLine(line, StationNames.normalize(row[NAME_COLUMN]))
-            if (line == MetroLine.LINE_1 && name in gyeongwonStationsOffLine1) return@forEachRow
+            val name = StationNames.onLine(listedLine, StationNames.normalize(row[NAME_COLUMN]))
+            val isOffLine1 = listedLine == MetroLine.LINE_1 && name in gyeongwonStationsOffLine1
+            val line = if (isOffLine1) MetroLine.GYEONGUI_JUNGANG else listedLine
             listed += StationLocation(line, name, lat, lng)
         }
         return (listed + borrowed(listed)).distinctBy { it.line to it.name }
@@ -33,6 +34,7 @@ class StationLocationReader(private val file: Path) {
                 Triple(MetroLine.GYEONGCHUN, "청량리", MetroLine.LINE_1),
                 Triple(MetroLine.GYEONGCHUN, "회기", MetroLine.LINE_1),
                 Triple(MetroLine.SUIN_BUNDANG, "청량리", MetroLine.LINE_1),
+                Triple(MetroLine.GYEONGUI_JUNGANG, "용산", MetroLine.LINE_1),
             )
         val linesByName =
             mapOf(

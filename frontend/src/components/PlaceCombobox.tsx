@@ -52,7 +52,9 @@ export function PlaceCombobox({
   })
 
   const isPanelOpen = isOpen && keyword !== ''
-  const places = isPanelOpen && isKeywordSettled ? (search.data ?? []) : []
+  const places = isPanelOpen && isKeywordSettled ? (search.data?.places ?? []) : []
+  const unsupportedStations =
+    isPanelOpen && isKeywordSettled ? (search.data?.unsupportedStations ?? []) : []
   const isListVisible = places.length > 0
   const activePlace = places[activeIndex]
   const searchFailed = isPanelOpen && isKeywordSettled && search.isError && !search.isFetching
@@ -183,6 +185,17 @@ export function PlaceCombobox({
         </p>
       )}
       <FieldError id={errorId} message={error} />
+      {selectedPlace?.supported === false && (
+        <p className="text-[13px] text-warning">
+          이 역의 노선은 아직 계산하지 못해요. 가까운 다른 역이 있으면 그 역을 골라 주세요.
+        </p>
+      )}
+      {unsupportedStations.length > 0 && (
+        <p role="note" className="text-[13px] text-warning">
+          {unsupportedStations.join(', ')}(GTX-A)은 아직 지원하지 않아요. 가까운 다른 역을 골라
+          주세요.
+        </p>
+      )}
       {isListVisible && (
         <div
           id={listId}
@@ -207,7 +220,12 @@ export function PlaceCombobox({
               }`}
             >
               <span className="text-base">{place.name}</span>
-              <span className="text-[13px] text-ink-muted">{place.description}</span>
+              <span className="text-[13px] text-ink-muted">
+                {place.description}
+                {place.supported === false && (
+                  <span className="text-warning"> · 아직 계산 안 됨</span>
+                )}
+              </span>
             </button>
           ))}
         </div>

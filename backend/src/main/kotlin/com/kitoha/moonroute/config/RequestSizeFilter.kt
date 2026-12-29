@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletRequestWrapper
 import jakarta.servlet.http.HttpServletResponse
 import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.stereotype.Component
@@ -22,6 +23,7 @@ private const val UNKNOWN_LENGTH = -1L
 private const val AFTER_CROSS_ORIGIN_FILTER = Ordered.HIGHEST_PRECEDENCE + 10
 
 @Component
+@ConditionalOnWebApplication
 @Order(AFTER_CROSS_ORIGIN_FILTER)
 class RequestSizeFilter(
     @Qualifier("handlerExceptionResolver") private val exceptionResolver: HandlerExceptionResolver,
