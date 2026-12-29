@@ -14,6 +14,7 @@ HTMLDialogElement.prototype.close = function close() {
 }
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('scrollTo', vi.fn())
 })
 

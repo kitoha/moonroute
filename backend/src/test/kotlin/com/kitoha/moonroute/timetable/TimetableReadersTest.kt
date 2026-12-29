@@ -172,7 +172,7 @@ class TimetableReadersTest {
     }
 
     @Test
-    fun readsStationLocationsAndSkipsGyeongwonStationsOutsideLine1() {
+    fun readsStationLocationsAndMovesGyeongwonStationsOutsideLine1() {
         val file =
             writeXlsx(
                 directory.resolve("stations.xlsx"),
@@ -181,6 +181,7 @@ class TimetableReadersTest {
                     station("청량리", "경원선"),
                     station("회기", "경원선"),
                     station("옥수", "경원선"),
+                    station("용산", "경원선"),
                     station("총신대입구(이수)", "7호선"),
                     station("해운대", "부산 2호선"),
                 ),
@@ -192,6 +193,8 @@ class TimetableReadersTest {
         assertTrue(MetroLine.GYEONGCHUN to "청량리" in names)
         assertTrue(MetroLine.LINE_7 to "이수" in names)
         assertFalse(MetroLine.LINE_1 to "옥수" in names)
+        assertTrue(MetroLine.GYEONGUI_JUNGANG to "옥수" in names)
+        assertTrue(MetroLine.GYEONGUI_JUNGANG to "용산" in names)
         assertFalse(names.any { it.second == "해운대" })
     }
 

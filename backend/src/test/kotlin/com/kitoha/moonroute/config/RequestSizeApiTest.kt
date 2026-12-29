@@ -63,7 +63,7 @@ class RequestSizeApiTest(@LocalServerPort private val port: Int) {
             val response = send("/api/places/search", body)
 
             assertEquals(200, response.statusCode())
-            assertEquals("""{"places":[]}""", response.body())
+            assertEquals("""{"places":[],"unsupportedStations":[]}""", response.body())
         }
     }
 

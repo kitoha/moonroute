@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -57,6 +58,9 @@ class PlaceSearchApiTest(
             StationLocation(MetroLine.LINE_5, "양평", 37.5256, 126.8862),
             StationLocation(MetroLine.GYEONGUI_JUNGANG, "양평", 37.4927, 127.4918),
             StationLocation(MetroLine.GYEONGUI_JUNGANG, "강매", 37.6128, 126.8436),
+            StationLocation(MetroLine.LINE_3, "고속터미널", 37.5049, 127.0049),
+            StationLocation(MetroLine.LINE_6, "디지털미디어시티", 37.5770, 126.8990),
+            StationLocation(MetroLine.LINE_1, "서동탄", 37.1957, 127.0517),
         ) + (1..12).map { StationLocation(MetroLine.LINE_1, "가상$it", 37.0 + it, 127.0) },
         emptyList(),
     )
@@ -82,6 +86,29 @@ class PlaceSearchApiTest(
     @Test
     fun findsUnsupportedStationsBecausePeopleLiveThere() {
         assertEquals(listOf("강매역"), places.search("강매").map { it.name })
+    }
+
+    @Test
+    fun marksStationsThatOnlyHaveUnsupportedLines() {
+        assertFalse(places.search("강매").single().supported)
+        assertEquals(listOf(true, false), places.search("양평").map { it.supported })
+    }
+
+    @ParameterizedTest
+    @CsvSource("고터,고속터미널역", "디엠시,디지털미디어시티역", "dmc,디지털미디어시티역")
+    fun findsStationsByNickname(nickname: String, stationName: String) {
+        assertEquals(listOf(stationName), places.search(nickname).map { it.name })
+    }
+
+    @Test
+    fun tellsThatGtxStationIsNotSupported() {
+        search("""{"query":"동탄역"}""").andExpect {
+            jsonPath("$.places[0].name") { value("서동탄역") }
+            jsonPath("$.unsupportedStations[0]") { value("동탄역") }
+        }
+        search("""{"query":"강남역"}""").andExpect {
+            jsonPath("$.unsupportedStations.length()") { value(0) }
+        }
     }
 
     @Test

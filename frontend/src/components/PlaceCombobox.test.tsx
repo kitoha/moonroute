@@ -66,6 +66,25 @@ test('searches once after typing stops', async () => {
   expect(await screen.findByRole('option', { name: /강남역/ })).toBeInTheDocument()
 })
 
+test('marks a station that cannot be calculated before and after choosing it', async () => {
+  const munsan = { ...gangnam, name: '문산역', description: '경의중앙선', supported: false }
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [munsan] }) })
+  const { user, input } = renderCombobox()
+  await user.type(input, '문산')
+  await user.click(await screen.findByRole('option', { name: /문산역.*아직 계산 안 됨/ }))
+  expect(screen.getByText(/이 역의 노선은 아직 계산하지 못해요/)).toBeInTheDocument()
+})
+
+test('tells that a GTX station is not supported', async () => {
+  stubApi({
+    'POST /api/places/search': () =>
+      Response.json({ places: [gangnam], unsupportedStations: ['동탄역'] }),
+  })
+  const { user, input } = renderCombobox()
+  await user.type(input, '동탄')
+  expect(await screen.findByRole('note')).toHaveTextContent('동탄역(GTX-A)은 아직 지원하지 않아요')
+})
+
 test('ignores a late response for an earlier keyword', async () => {
   const respondTo = new Map<string, (places: Place[]) => void>()
   stubApi({
@@ -150,7 +169,9 @@ test('tells when no station matches', async () => {
   const { user, input } = renderCombobox()
   await user.type(input, '없는역')
   expect(
-    await screen.findByText('찾는 곳이 없어요. 역이나 버스 정류장 이름을 확인해 주세요'),
+    await screen.findByText(
+      '찾는 곳이 없어요. 주소 대신 잠실역처럼 역이나 버스 정류장 이름으로 검색해 주세요',
+    ),
   ).toBeInTheDocument()
 })
 
@@ -166,4 +187,33 @@ test('searches again after a failure', async () => {
   isServerUp = true
   await user.click(retryButton)
   expect(await screen.findByRole('option', { name: /강남역/ })).toBeInTheDocument()
+})
+
+test('opens the list again when the field is tapped after leaving without a choice', async () => {
+  stubApi({
+    'POST /api/places/search': () => Response.json({ places: [gangnam, gangnamGu] }),
+  })
+  const { user, input } = renderCombobox()
+  await user.type(input, '강남')
+  await screen.findByRole('option', { name: /강남역/ })
+  await user.click(document.body)
+  expect(screen.queryByRole('option')).not.toBeInTheDocument()
+
+  await user.click(input)
+  await user.click(await screen.findByRole('option', { name: /강남역/ }))
+  expect(screen.getByText('선택: 강남역')).toBeInTheDocument()
+
+  await user.click(document.body)
+  await user.click(input)
+  expect(screen.queryByRole('option')).not.toBeInTheDocument()
+})
+
+test('moves the field to the top so that the keyboard does not cover the list', async () => {
+  stubApi({
+    'POST /api/places/search': () => Response.json({ places: [gangnam] }),
+  })
+  const { user, input } = renderCombobox()
+  await user.type(input, '강남')
+  await screen.findByRole('option', { name: /강남역/ })
+  expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' })
 })

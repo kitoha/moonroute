@@ -11,5 +11,5 @@ import org.springframework.web.bind.annotation.RestController
 class PlaceController(private val places: PlaceSearch) {
     @PostMapping("/search")
     fun search(@Valid @RequestBody request: SearchPlaceRequest): PlaceSearchResponse =
-        PlaceSearchResponse(places.search(request.query))
+        PlaceSearchResponse(places.search(request.query), GtxStations.matching(request.query))
 }
