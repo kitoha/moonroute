@@ -173,11 +173,7 @@ describe('participant list', () => {
     expect(first.getByText('정발산역 · 3호선 · 환승 없음')).toBeInTheDocument()
     expect(first.getByText(/1시간 19분 걸려요 · 다음 날 00:31 집 도착 예상/)).toBeInTheDocument()
     expect(first.getByText(/교대역 23:20 → 정발산역 다음 날 00:25/)).toBeInTheDocument()
-    const mapLink = first.getByRole('link', { name: '지도에서 정발산역 보기' })
-    expect(mapLink).toHaveAttribute(
-      'href',
-      `https://map.kakao.com/link/search/${encodeURIComponent('정발산역')}`,
-    )
+    expect(screen.queryByRole('link', { name: /지도/ })).not.toBeInTheDocument()
     const second = await rowOf('지훈')
     expect(second.queryByText('가장 먼저')).not.toBeInTheDocument()
     expect(second.getByText('00:17')).toBeInTheDocument()
@@ -242,6 +238,21 @@ describe('participant list', () => {
   })
 })
 
+describe('meeting day', () => {
+  afterEach(() => vi.useRealTimers())
+
+  test.each([
+    { now: '2026-12-24T04:59:00+09:00', isPast: false },
+    { now: '2026-12-24T05:00:00+09:00', isPast: true },
+  ])('marks a past meeting after the last trains have run at $now', async ({ now, isPast }) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(now) })
+    serve(minji)
+    renderApp(viewWithoutHome)
+    await headline()
+    expect(screen.queryAllByText('지난 모임이에요')).toHaveLength(isPast ? 1 : 0)
+  })
+})
+
 describe('entry', () => {
   test('asks for a home first when this browser has not entered one', async () => {
     serve(minji)
@@ -258,7 +269,13 @@ describe('entry', () => {
     renderApp(`/m/${code}`)
     const ownTrain = within(await screen.findByRole('region', { name: '내 막차' }))
     expect(ownTrain.getByRole('heading', { name: '내 막차 · 지훈' })).toBeInTheDocument()
-    expect((await rowOf('(나)')).getByText('지훈')).toBeInTheDocument()
+    const ownRow = await rowOf('(나)')
+    expect(ownRow.getByText('지훈')).toBeInTheDocument()
+    expect(ownRow.queryByText(/교대역 23:20/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '참석자 추가' })).toHaveAttribute(
+      'href',
+      `/m/${code}/join`,
+    )
   })
 
   test('does not guess who I am after entering for several people', async () => {

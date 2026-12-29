@@ -1,14 +1,7 @@
 import { expect, test } from 'vitest'
 import type { RouteLeg } from '../api/meetings'
 import { participantWith } from '../test/fixtures'
-import {
-  finalStopName,
-  formatDistance,
-  formatDuration,
-  mapSearchUrl,
-  summarizeLines,
-  tripOf,
-} from './routeText'
+import { finalStopName, formatDistance, formatDuration, summarizeLines, tripOf } from './routeText'
 
 const subway: RouteLeg = {
   type: 'SUBWAY',
@@ -58,10 +51,4 @@ test('ends a partial trip at the last stop', () => {
     arriveAt: '2026-12-23T15:25:00Z',
     durationText: '1시간 13분',
   })
-})
-
-test('links to a map search for the stop', () => {
-  expect(mapSearchUrl('노원역')).toBe(
-    `https://map.kakao.com/link/search/${encodeURIComponent('노원역')}`,
-  )
 })
