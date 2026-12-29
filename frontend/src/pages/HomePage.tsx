@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { outlineButton, primaryButton } from '../components/buttonStyles'
 import { HowItWorksLink } from '../components/HowItWorksLink'
 import { LockIcon, MoonIcon } from '../components/icons'
+import { RecentMeetings } from '../components/RecentMeetings'
 import { isTossScreen } from '../lib/platform'
 import { usePageTitle } from '../lib/usePageTitle'
 
@@ -32,6 +33,7 @@ export function HomePage() {
       {!isTossScreen() && <WebTopBars />}
 
       <main>
+        {isTossScreen() && <RecentMeetings />}
         <section className="flex flex-col items-center gap-3 px-6 pt-14 pb-18 text-center">
           <MoonIcon className="mb-2 size-14 text-moon" />
           <p className="font-semibold text-[17px] text-ink-muted">송년회 · 회식 · 동창회</p>

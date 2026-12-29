@@ -24,6 +24,7 @@ import { useMeetingCode } from '../lib/useMeetingCode'
 import { useMeetingLink } from '../lib/useMeetingLink'
 import { usePageTitle } from '../lib/usePageTitle'
 import { useParticipantRemoval } from '../lib/useParticipantRemoval'
+import { useRecentMeetingRecord } from '../lib/useRecentMeetingRecord'
 
 export function ResultPage() {
   const code = useMeetingCode()
@@ -75,6 +76,7 @@ type ResultProps = { meeting: Meeting; isOutdated: boolean; refreshButton: React
 
 function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
   usePageTitle(meeting.title)
+  useRecentMeetingRecord(meeting)
   const { code, title, placeName, meetDate, endAt, participants, participantCount } = meeting
   const listHeading = useRef<HTMLHeadingElement>(null)
   const removal = useParticipantRemoval(code, () => listHeading.current?.focus())

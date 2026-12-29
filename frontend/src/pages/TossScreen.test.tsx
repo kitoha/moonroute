@@ -1,6 +1,8 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { saveOwnerToken } from '../lib/meetingAccess'
+import { readRecentMeetings } from '../lib/recentMeetings'
 import { stubApi } from '../test/fakeApi'
 import { gangnam, meetingWith } from '../test/fixtures'
 import { renderApp } from '../test/renderApp'
@@ -55,5 +57,35 @@ test('keeps the typed home while the privacy policy is open', async () => {
 
   expect(await screen.findByLabelText('이름')).toHaveValue('민지')
   expect(screen.getByRole('combobox')).toHaveValue('강남역')
-  expect(within(document.body).getByText('2호선 · 신분당선')).toBeInTheDocument()
+  expect(screen.getByText('2호선 · 신분당선')).toBeInTheDocument()
+})
+
+const openMeeting = meetingWith({ expiresAt: '2999-01-01T00:00:00Z' })
+
+test('opens a meeting made here again from the home screen', async () => {
+  stubApi({ 'GET /api/meetings/k3x9q2ab': () => Response.json(openMeeting) })
+  saveOwnerToken('k3x9q2ab', 'owner')
+  const router = renderApp('/m/k3x9q2ab/share')
+  await screen.findByRole('heading', { name: '모임이 만들어졌어요.' })
+
+  await act(() => router.navigate('/'))
+  await userEvent.click(await screen.findByRole('link', { name: /강남역 송년회/ }))
+
+  expect(await screen.findByText('집을 입력하면 막차 시각을 계산해요.')).toBeInTheDocument()
+})
+
+test('does not list a meeting that was only looked at', async () => {
+  stubApi({ 'GET /api/meetings/k3x9q2ab': () => Response.json(openMeeting) })
+  renderApp('/m/k3x9q2ab/share')
+  await screen.findByRole('heading', { name: '모임이 만들어졌어요.' })
+  expect(readRecentMeetings()).toEqual([])
+})
+
+test('records no recent meetings on the web', async () => {
+  vi.stubEnv('MODE', 'test')
+  stubApi({ 'GET /api/meetings/k3x9q2ab': () => Response.json(openMeeting) })
+  saveOwnerToken('k3x9q2ab', 'owner')
+  renderApp('/m/k3x9q2ab/share')
+  await screen.findByRole('heading', { name: '모임이 만들어졌어요.' })
+  expect(readRecentMeetings()).toEqual([])
 })

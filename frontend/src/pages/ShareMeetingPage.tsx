@@ -11,6 +11,7 @@ import { useMeeting } from '../lib/useMeeting'
 import { useMeetingCode } from '../lib/useMeetingCode'
 import { useMeetingLink } from '../lib/useMeetingLink'
 import { usePageTitle } from '../lib/usePageTitle'
+import { useRecentMeetingRecord } from '../lib/useRecentMeetingRecord'
 
 const timetableNames: Record<DayType, string> = {
   WEEKDAY: '평일',
@@ -38,6 +39,7 @@ export function ShareMeetingPage() {
 
 function ShareMeeting({ meeting }: { meeting: Meeting }) {
   usePageTitle('링크 공유')
+  useRecentMeetingRecord(meeting)
   const link = useMeetingLink(meeting.code, meeting.title)
 
   return (
