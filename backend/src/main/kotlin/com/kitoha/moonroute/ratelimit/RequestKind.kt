@@ -13,6 +13,7 @@ enum class RequestKind(val perMinute: Int, val isSharedAcrossServers: Boolean = 
         fun of(method: String, pathPattern: String?): RequestKind = when (method to pathPattern) {
             "POST" to "/api/meetings" -> CREATE_MEETING
             "POST" to "/api/meetings/{code}/participants" -> ADD_PARTICIPANT
+            "PATCH" to "/api/meetings/{code}/participants/{id}" -> ADD_PARTICIPANT
             "POST" to "/api/places/search" -> SEARCH_PLACE
             else -> OTHER
         }

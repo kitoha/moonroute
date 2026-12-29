@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import type { Participant, ParticipantStatus } from '../api/meetings'
 import { formatMeetingClock } from '../lib/koreanTime'
 import { finalStopName, summarizeLines, tripOf } from '../lib/routeText'
@@ -19,6 +20,7 @@ type ParticipantRowProps = {
   leavesFirst: boolean
   ownerLabel: string | null
   showsRoute: boolean
+  editPath: string | null
   onRemove: (() => void) | null
 }
 
@@ -28,6 +30,7 @@ export function ParticipantRow({
   leavesFirst,
   ownerLabel,
   showsRoute,
+  editPath,
   onRemove,
 }: ParticipantRowProps) {
   const { nickname, homeLabel, status, deadlineAt, hasEstimate, route, otherOptions } = participant
@@ -95,16 +98,28 @@ export function ParticipantRow({
         )}
         {showsRoute && legs.length > 0 && <RouteLegs legs={legs} meetDate={meetDate} />}
         <OtherOptions options={otherOptions} meetDate={meetDate} />
-        {onRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            aria-label={`${nickname} 삭제`}
-            className="min-h-11 min-w-11 self-end text-right text-[13px] text-accent"
-          >
-            삭제
-          </button>
-        )}
+        <div className="flex justify-end gap-2 empty:hidden">
+          {editPath && (
+            <Link
+              to={editPath}
+              viewTransition
+              aria-label={`${nickname} 수정`}
+              className="flex min-h-11 min-w-11 items-center justify-center text-[13px] text-accent"
+            >
+              수정
+            </Link>
+          )}
+          {onRemove && (
+            <button
+              type="button"
+              onClick={onRemove}
+              aria-label={`${nickname} 삭제`}
+              className="min-h-11 min-w-11 text-[13px] text-accent"
+            >
+              삭제
+            </button>
+          )}
+        </div>
       </div>
     </details>
   )

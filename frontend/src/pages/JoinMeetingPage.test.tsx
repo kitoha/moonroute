@@ -135,3 +135,29 @@ test('allows viewing the result without entering a home', async () => {
   expect(router.state.location.pathname).toBe('/m/k3x9q2ab')
   expect(router.state.location.state).toEqual({ viewsWithoutHome: true })
 })
+
+test('suggests another name without blocking when the name is taken', async () => {
+  const requests = stubApi({ ...handlers, [joinUrl]: connectionFailure })
+  renderApp('/m/k3x9q2ab/join')
+  await userEvent.type(await screen.findByRole('textbox', { name: '이름' }), '민지')
+  expect(screen.getByText(/이미 ‘민지’ 님이 있어요.*‘민지B’처럼/)).toBeInTheDocument()
+  await userEvent.type(screen.getByRole('combobox'), '강남')
+  await userEvent.click(await screen.findByRole('option', { name: /강남역/ }))
+  await userEvent.click(screen.getByRole('button', { name: '내 막차 계산하기' }))
+  await screen.findByRole('alert')
+  expect(requests.some(({ url }) => url.pathname.endsWith('/participants'))).toBe(true)
+})
+
+test('leads to editing when the same name was entered in this browser', async () => {
+  localStorage.setItem(
+    'moonroute:k3x9q2ab',
+    JSON.stringify({ participants: [{ id: minji.id, editToken: 'edit' }] }),
+  )
+  stubApi(handlers)
+  renderApp('/m/k3x9q2ab/join')
+  await userEvent.type(await screen.findByRole('textbox', { name: '이름' }), '민지')
+  expect(screen.getByRole('link', { name: '입력한 집 수정하기' })).toHaveAttribute(
+    'href',
+    `/m/k3x9q2ab/participants/${minji.id}/edit`,
+  )
+})

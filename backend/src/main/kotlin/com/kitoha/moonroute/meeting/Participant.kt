@@ -25,18 +25,18 @@ class Participant(
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "meeting_id")
     val meeting: Meeting,
-    val nickname: String?,
-    val homeLabel: String?,
+    var nickname: String?,
+    var homeLabel: String?,
     val editTokenHash: String?,
     @Enumerated(EnumType.STRING)
-    val status: ParticipantStatus,
-    val deadlineAt: Instant?,
-    val arriveAt: Instant?,
-    val hasEstimate: Boolean,
+    var status: ParticipantStatus,
+    var deadlineAt: Instant?,
+    var arriveAt: Instant?,
+    var hasEstimate: Boolean,
     @JdbcTypeCode(SqlTypes.JSON)
-    val routeSummary: RouteSummary?,
+    var routeSummary: RouteSummary?,
     @JdbcTypeCode(SqlTypes.JSON)
-    val otherOptions: List<RouteOption>?,
+    var otherOptions: List<RouteOption>?,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

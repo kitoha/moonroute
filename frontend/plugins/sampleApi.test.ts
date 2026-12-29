@@ -31,6 +31,10 @@ test('makes a meeting, adds a home and removes it', () => {
   }).body as { participantId: string }
   expect(api.answer('GET', path, {}).body).toMatchObject({ title: '동창회', participantCount: 1 })
 
+  expect(
+    api.answer('PATCH', `${path}/participants/${joined.participantId}`, { nickname: '민지B' }).body,
+  ).toMatchObject({ nickname: '민지B', homeLabel: '노원역' })
+
   expect(api.answer('DELETE', `${path}/participants/${joined.participantId}`, {}).status).toBe(204)
   expect(api.answer('GET', path, {}).body).toMatchObject({ participantCount: 0, endAt: null })
 })

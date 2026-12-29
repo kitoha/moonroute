@@ -21,7 +21,11 @@ export function useMeeting(code: string, { refreshes = false }: UseMeetingOption
 }
 
 export function isMeetingGone(error: unknown) {
-  return error instanceof ApiError && (error.status === 404 || error.status === 410)
+  return (
+    error instanceof ApiError &&
+    (error.status === 404 || error.status === 410) &&
+    error.code !== 'PARTICIPANT_NOT_FOUND'
+  )
 }
 
 function isClientError(error: unknown) {

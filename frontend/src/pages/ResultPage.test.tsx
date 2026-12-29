@@ -271,6 +271,10 @@ describe('entry', () => {
     expect(ownTrain.getByRole('heading', { name: '내 막차 · 지훈' })).toBeInTheDocument()
     const ownRow = await rowOf('(나)')
     expect(ownRow.getByText('지훈')).toBeInTheDocument()
+    expect(ownRow.getByRole('link', { name: '지훈 수정' })).toHaveAttribute(
+      'href',
+      `/m/${code}/participants/p-jihun/edit`,
+    )
     expect(ownRow.queryByText(/교대역 23:20/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: '참석자 추가' })).toHaveAttribute(
       'href',
@@ -351,6 +355,7 @@ describe('removal', () => {
     const removals = serveRemovable(() => new Response(null, { status: 204 }))
     renderApp(viewWithoutHome)
     expect(await screen.findByRole('button', { name: '민지 삭제' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '민지 수정' })).not.toBeInTheDocument()
     await askToRemove()
     await confirmRemoval()
     await waitFor(() => expect(screen.queryByText('지훈')).not.toBeInTheDocument())

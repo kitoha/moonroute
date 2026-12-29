@@ -131,6 +131,27 @@ export function createSampleApi(now = () => Date.now()) {
       meeting.participants.push(participant)
       return { status: 201, body: { participantId: id, editToken: `edit-${id}`, participant } }
     }
+    if (method === 'PATCH' && resource === 'participants') {
+      const index = meeting.participants.findIndex(({ id }) => id === participantId)
+      const current = meeting.participants[index]
+      if (!current) {
+        return { status: 404, body: { status: 404, code: 'PARTICIPANT_NOT_FOUND' } }
+      }
+      const home = body.home as { label: string } | undefined
+      const moved = home
+        ? doneParticipant(
+            current.id,
+            current.nickname,
+            home.label,
+            meeting.meetDate,
+            23 * 60 + 20 + index * 7,
+            '2호선',
+          )
+        : current
+      const participant = { ...moved, nickname: String(body.nickname) }
+      meeting.participants[index] = participant
+      return { status: 200, body: participant }
+    }
     if (method === 'DELETE' && resource === 'participants') {
       meeting.participants = meeting.participants.filter(({ id }) => id !== participantId)
       return { status: 204 }
