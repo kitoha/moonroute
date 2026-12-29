@@ -167,3 +167,22 @@ test('searches again after a failure', async () => {
   await user.click(retryButton)
   expect(await screen.findByRole('option', { name: /강남역/ })).toBeInTheDocument()
 })
+
+test('marks a station that cannot be calculated before and after choosing it', async () => {
+  const munsan = { ...gangnam, name: '문산역', description: '경의중앙선', supported: false }
+  stubApi({ 'POST /api/places/search': () => Response.json({ places: [munsan] }) })
+  const { user, input } = renderCombobox()
+  await user.type(input, '문산')
+  await user.click(await screen.findByRole('option', { name: /문산역.*아직 계산 안 됨/ }))
+  expect(screen.getByText(/이 역의 노선은 아직 계산하지 못해요/)).toBeInTheDocument()
+})
+
+test('tells that a GTX station is not supported', async () => {
+  stubApi({
+    'POST /api/places/search': () =>
+      Response.json({ places: [gangnam], unsupportedStations: ['동탄역'] }),
+  })
+  const { user, input } = renderCombobox()
+  await user.type(input, '동탄')
+  expect(await screen.findByRole('note')).toHaveTextContent('동탄역(GTX-A)은 아직 지원하지 않아요')
+})

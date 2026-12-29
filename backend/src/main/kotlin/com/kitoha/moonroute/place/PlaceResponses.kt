@@ -1,6 +1,6 @@
 package com.kitoha.moonroute.place
 
-class PlaceSearchResponse(val places: List<PlaceResponse>)
+class PlaceSearchResponse(val places: List<PlaceResponse>, val unsupportedStations: List<String>)
 
 data class PlaceResponse(
     val name: String,
@@ -8,4 +8,5 @@ data class PlaceResponse(
     val label: String,
     val lat: Double,
     val lng: Double,
+    val supported: Boolean = true,
 )
