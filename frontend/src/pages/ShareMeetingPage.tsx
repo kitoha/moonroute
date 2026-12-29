@@ -6,10 +6,12 @@ import { LinkFeedback } from '../components/LinkFeedback'
 import { LoadingScreen } from '../components/LoadingScreen'
 import { MeetingLoadFailure } from '../components/MeetingLoadFailure'
 import { formatLongDate } from '../lib/koreanTime'
+import { isTossScreen } from '../lib/platform'
 import { useMeeting } from '../lib/useMeeting'
 import { useMeetingCode } from '../lib/useMeetingCode'
 import { useMeetingLink } from '../lib/useMeetingLink'
 import { usePageTitle } from '../lib/usePageTitle'
+import { useRecentMeetingRecord } from '../lib/useRecentMeetingRecord'
 
 const timetableNames: Record<DayType, string> = {
   WEEKDAY: '평일',
@@ -37,20 +39,23 @@ export function ShareMeetingPage() {
 
 function ShareMeeting({ meeting }: { meeting: Meeting }) {
   usePageTitle('링크 공유')
+  useRecentMeetingRecord(meeting)
   const link = useMeetingLink(meeting.code, meeting.title)
 
   return (
     <>
-      <header className="flex h-13 items-center justify-end px-3">
-        <Link
-          to="/"
-          viewTransition
-          aria-label="닫기"
-          className="flex size-11 items-center justify-center"
-        >
-          <CloseIcon className="size-5.5" />
-        </Link>
-      </header>
+      {!isTossScreen() && (
+        <header className="flex h-13 items-center justify-end px-3">
+          <Link
+            to="/"
+            viewTransition
+            aria-label="닫기"
+            className="flex size-11 items-center justify-center"
+          >
+            <CloseIcon className="size-5.5" />
+          </Link>
+        </header>
+      )}
 
       <main className="flex flex-1 flex-col px-6 pb-[max(2rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-col items-center pt-6 text-center">

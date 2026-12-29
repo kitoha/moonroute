@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import type { Participant } from '../api/meetings'
+import { isTossScreen } from '../lib/platform'
 import { outlineButton, primaryButton } from './buttonStyles'
 
 type RemoveParticipantDialogProps = {
@@ -36,7 +37,7 @@ export function RemoveParticipantDialog({
       ref={dialog}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[calc(100%-3rem)] max-w-sm rounded-card bg-surface p-6 text-ink motion-safe:open:animate-rise"
+      className="m-auto w-[calc(100%-3rem)] max-w-sm rounded-card bg-dialog p-6 text-ink motion-safe:open:animate-rise"
     >
       <h1 id={titleId} className="font-semibold text-xl">
         {participant?.nickname} 님을 삭제할까요?
@@ -54,7 +55,7 @@ export function RemoveParticipantDialog({
           {isRemoving ? '삭제하는 중이에요' : '삭제하기'}
         </button>
         <button ref={cancelButton} type="button" onClick={onClose} className={outlineButton}>
-          취소
+          {isTossScreen() ? '닫기' : '취소'}
         </button>
       </div>
     </dialog>

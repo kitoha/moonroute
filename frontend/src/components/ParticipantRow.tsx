@@ -39,7 +39,7 @@ export function ParticipantRow({
     <div className="flex gap-3 px-4 pt-3.5 pb-1.5">
       <Avatar
         nickname={nickname}
-        className={`size-9 text-sm ${ownerLabel ? 'bg-primary' : 'bg-avatar'}`}
+        className={`size-9 text-sm ${ownerLabel ? 'bg-primary text-on-primary' : 'bg-avatar'}`}
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
@@ -49,7 +49,7 @@ export function ParticipantRow({
               <span className="ml-1 font-normal text-[13px] text-ink-muted">({ownerLabel})</span>
             )}
             {leavesFirst && (
-              <span className="ml-1.5 inline-block rounded-md bg-moon px-1.5 py-0.5 text-[11px] text-canvas leading-tight">
+              <span className="ml-1.5 inline-block rounded-md bg-moon px-1.5 py-0.5 text-[11px] text-moon-ink leading-tight">
                 가장 먼저
               </span>
             )}

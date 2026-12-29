@@ -100,4 +100,11 @@ cd backend && ./gradlew build
 cd frontend && pnpm check
 ```
 
+**토스용 화면** (http://localhost:5174, 예시 데이터라 백엔드가 없어도 됩니다)
+
+```bash
+cd frontend
+pnpm dev:toss
+```
+
 각 명령은 프로젝트 맨 위 폴더에서 실행합니다. 백엔드 테스트는 Docker가 켜져 있어야 합니다.

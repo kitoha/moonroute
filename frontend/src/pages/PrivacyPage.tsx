@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { Topic } from '../components/Topic'
 import { formatFullDate } from '../lib/koreanTime'
+import { isTossScreen } from '../lib/platform'
 import { usePageTitle } from '../lib/usePageTitle'
 
 const collected = [
@@ -106,6 +107,12 @@ export function PrivacyPage() {
             권한을 확인하는 토큰을 이 브라우저에 저장해요. 서버에는 토큰을 알아볼 수 없게 바꾼 값만
             저장해요.
           </p>
+          {isTossScreen() && (
+            <p>
+              최근 모임을 다시 열 수 있도록 내가 만들거나 참여한 모임의 이름, 장소, 날짜도 함께
+              저장해요. 링크가 닫힌 모임은 목록에 보이지 않아요.
+            </p>
+          )}
           <p>
             화면을 옮겨 다닐 때 보던 위치로 돌아가려고 스크롤 위치도 저장하고, 탭을 닫으면 사라져요.
             쿠키는 쓰지 않아요.

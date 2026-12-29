@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from 'react-router'
+import { isTossScreen } from '../lib/platform'
 import { BackIcon } from './icons'
 
 const firstHistoryEntryKey = 'default'
@@ -6,6 +7,10 @@ const firstHistoryEntryKey = 'default'
 export function ScreenHeader({ title }: { title: string }) {
   const navigate = useNavigate()
   const { key } = useLocation()
+
+  if (isTossScreen()) {
+    return null
+  }
 
   function goBack() {
     if (key === firstHistoryEntryKey) {

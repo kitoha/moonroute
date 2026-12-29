@@ -12,8 +12,10 @@ import { LoadingScreen } from '../components/LoadingScreen'
 import { MeetingLoadFailure } from '../components/MeetingLoadFailure'
 import { PlaceCombobox } from '../components/PlaceCombobox'
 import { tooManyRequestsMessage } from '../lib/failureMessages'
+import { forgetJoinDraft, keepJoinDraft, readJoinDraft } from '../lib/joinDraft'
 import { formatLongDate } from '../lib/koreanTime'
 import { saveParticipantAccess } from '../lib/meetingAccess'
+import { isTossScreen } from '../lib/platform'
 import { viewsWithoutHomeState } from '../lib/resultEntry'
 import { isMeetingGone, meetingQueryKey, useMeeting } from '../lib/useMeeting'
 import { useMeetingCode } from '../lib/useMeetingCode'
@@ -21,10 +23,12 @@ import { usePageTitle } from '../lib/usePageTitle'
 
 const maximumNicknameLength = 20
 const visibleAvatarCount = 3
+const privacyLink = 'mt-1 inline-flex min-h-11 items-center px-1 text-[13px] text-accent'
 
 async function joinMeeting(code: string, newParticipant: NewParticipant) {
   const { participantId, editToken } = await addParticipant(code, newParticipant)
   saveParticipantAccess(code, { id: participantId, editToken })
+  forgetJoinDraft(code)
 }
 
 export function JoinMeetingPage() {
@@ -75,8 +79,9 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
   usePageTitle(`${meeting.title} 집 입력`)
   const nicknameInput = useRef<HTMLInputElement>(null)
   const homeInput = useRef<HTMLInputElement>(null)
-  const [nickname, setNickname] = useState('')
-  const [home, setHome] = useState<Place | null>(null)
+  const [draft] = useState(() => readJoinDraft(meeting.code))
+  const [nickname, setNickname] = useState(draft?.nickname ?? '')
+  const [home, setHome] = useState<Place | null>(draft?.home ?? null)
   const [showsErrors, setShowsErrors] = useState(false)
 
   const nicknameError = nickname.trim() ? null : '이름을 입력해 주세요'
@@ -132,14 +137,20 @@ function JoinMeeting({ meeting, isCalculating, error, onSubmit }: JoinMeetingPro
               쓰고 저장하지 않아요. 링크가 있는 사람은 닉네임, 역·정류장 이름, 막차 경로와 시각을 볼
               수 있어요.
             </p>
-            <a
-              href="/privacy"
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 inline-flex min-h-11 items-center px-1 text-[13px] text-accent"
-            >
-              개인정보 처리방침 (새 창)
-            </a>
+            {isTossScreen() ? (
+              <Link
+                to="/privacy"
+                viewTransition
+                onClick={() => keepJoinDraft(meeting.code, { nickname, home })}
+                className={privacyLink}
+              >
+                개인정보 처리방침
+              </Link>
+            ) : (
+              <a href="/privacy" target="_blank" rel="noreferrer" className={privacyLink}>
+                개인정보 처리방침 (새 창)
+              </a>
+            )}
           </div>
         </main>
 
@@ -173,10 +184,12 @@ function MeetingSummary({ meeting }: { meeting: Meeting }) {
   const { title, meetDate, placeName, participants, participantCount } = meeting
   return (
     <header className="flex flex-col gap-2.5 bg-section px-6 py-5">
-      <p className="flex items-center gap-1.5 font-semibold text-[13px] text-ink-muted">
-        <MoonIcon className="size-3.5" />
-        moonroute
-      </p>
+      {!isTossScreen() && (
+        <p className="flex items-center gap-1.5 font-semibold text-[13px] text-ink-muted">
+          <MoonIcon className="size-3.5" />
+          moonroute
+        </p>
+      )}
       <div>
         <p className="font-semibold text-[22px] tracking-[-0.3px]">{title}</p>
         <p className="mt-1 text-ink-muted text-sm">
