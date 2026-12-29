@@ -3,7 +3,7 @@ import * as m from 'motion/react-m'
 import { type ReactNode, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router'
 import type { Meeting, Participant } from '../api/meetings'
-import { outlineButton, primaryButton } from '../components/buttonStyles'
+import { outlineButton, primaryButton, smallButton } from '../components/buttonStyles'
 import { HowItWorksLink } from '../components/HowItWorksLink'
 import { CopyIcon, ShareIcon } from '../components/icons'
 import { LinkFeedback } from '../components/LinkFeedback'
@@ -127,16 +127,26 @@ function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
 
         {participants.length > 0 && (
           <section aria-labelledby="participants-title" className="px-4 pt-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-2">
-              <h2
-                id="participants-title"
-                ref={listHeading}
-                tabIndex={-1}
-                className="font-semibold text-[21px]"
+            <div className="flex items-center justify-between gap-3 px-2">
+              <div>
+                <h2
+                  id="participants-title"
+                  ref={listHeading}
+                  tabIndex={-1}
+                  className="font-semibold text-[21px]"
+                >
+                  참석자 막차
+                </h2>
+                <p className="text-ink-muted text-sm">{participantCount}명이 입력했어요</p>
+              </div>
+              <Link
+                to={`/m/${code}/join`}
+                viewTransition
+                aria-label="참석자 추가"
+                className={`${smallButton} flex-none`}
               >
-                참석자 막차
-              </h2>
-              <p className="text-ink-muted text-sm">{participantCount}명이 입력했어요</p>
+                + 추가
+              </Link>
             </div>
             <ul className="mt-3 divide-y divide-surface-strong overflow-hidden rounded-card bg-surface">
               <AnimatePresence initial={false}>
@@ -152,6 +162,7 @@ function Result({ meeting, isOutdated, refreshButton }: ResultProps) {
                       meetDate={meetDate}
                       leavesFirst={comparesDeadlines && participant.deadlineAt === endAt}
                       ownerLabel={ownerLabelFor(participant)}
+                      showsRoute={participant !== onlyEntry}
                       onRemove={
                         findRemovalToken(access, participant.id)
                           ? () => removal.request(participant)
@@ -216,30 +227,28 @@ function ResultActions({ code, title, hasOwnEntry }: ResultActionsProps) {
   return (
     <div className="mt-auto flex flex-col gap-2.5 px-6 pt-8">
       <LinkFeedback feedback={link.feedback} />
-      {link.canShare && (
-        <button type="button" onClick={link.share} className={primaryButton}>
-          <ShareIcon className="size-5" />
-          링크 공유하기
+      {link.canShare ? (
+        <>
+          <button type="button" onClick={link.share} className={primaryButton}>
+            <ShareIcon className="size-5" />
+            링크 공유하기
+          </button>
+          <button type="button" onClick={link.copy} className={`${smallButton} self-center`}>
+            <CopyIcon className="size-4" />
+            링크 복사
+          </button>
+        </>
+      ) : (
+        <button type="button" onClick={link.copy} className={primaryButton}>
+          <CopyIcon className="size-5" />
+          링크 복사
         </button>
       )}
-      <button
-        type="button"
-        onClick={link.copy}
-        className={link.canShare ? outlineButton : primaryButton}
-      >
-        <CopyIcon className="size-5" />
-        링크 복사
-      </button>
-      <Link to={`/m/${code}/join`} viewTransition className={outlineButton}>
-        {hasOwnEntry ? '다른 사람 집도 입력하기' : '집 입력하기'}
-      </Link>
-      <Link
-        to="/new"
-        viewTransition
-        className="flex min-h-11 items-center self-center px-4 text-[15px] text-accent"
-      >
-        내 모임도 만들기 ›
-      </Link>
+      {!hasOwnEntry && (
+        <Link to={`/m/${code}/join`} viewTransition className={outlineButton}>
+          집 입력하기
+        </Link>
+      )}
     </div>
   )
 }

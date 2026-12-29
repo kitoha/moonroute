@@ -1,5 +1,5 @@
 import type { Meeting } from '../api/meetings'
-import { clockOnMeetingDay } from '../lib/koreanTime'
+import { clockOnMeetingDay, isPastMeeting } from '../lib/koreanTime'
 import { type MeetingSummary, summarizeMeeting } from '../lib/meetingSummary'
 import { MoonIcon } from './icons'
 
@@ -9,6 +9,11 @@ export function MeetingEndTime({ meeting }: { meeting: Meeting }) {
   return (
     <section aria-live="polite" className="flex flex-col items-center px-6 pt-10 pb-9 text-center">
       <MoonIcon className="size-10 text-moon" />
+      {isPastMeeting(meeting.meetDate) && (
+        <p className="mt-4 rounded-full bg-surface-strong px-3.5 py-1.5 font-semibold text-ink-soft text-sm">
+          지난 모임이에요
+        </p>
+      )}
       {summary.kind === 'NONE_CALCULATED' || summary.kind === 'ALL_WALKING' ? (
         <NoEndTime summary={summary} isEmpty={meeting.participants.length === 0} />
       ) : (

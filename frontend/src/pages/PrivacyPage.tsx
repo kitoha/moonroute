@@ -143,10 +143,6 @@ export function PrivacyPage() {
         <Topic title="함께 쓰는 외부 서비스">
           <DetailList items={outsideServices} />
           <p>Google과 Vercel은 해외 회사라 접속 정보가 해외에서 처리될 수 있어요.</p>
-          <p>
-            결과 화면에서 ‘지도에서 보기’ 링크를 누르면 카카오맵이 열리고, 그 역·정류장 이름이
-            카카오맵에 전달돼요. 누르지 않으면 전달되지 않아요.
-          </p>
         </Topic>
 
         <Topic title="직접 지우는 방법">

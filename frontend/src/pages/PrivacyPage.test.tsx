@@ -43,7 +43,7 @@ test('tells that only daily counts stay after the meeting is erased', () => {
 test('names every outside service and the logged search words', () => {
   renderApp('/privacy')
   const services = topic('함께 쓰는 외부 서비스')
-  for (const name of ['Google Cloud', 'Supabase', 'Vercel', 'Google Fonts', '카카오맵']) {
+  for (const name of ['Google Cloud', 'Supabase', 'Vercel', 'Google Fonts']) {
     expect(services).toHaveTextContent(name)
   }
   expect(topic('자동으로 남는 정보')).toHaveTextContent('14일 동안 보관해요')

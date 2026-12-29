@@ -51,7 +51,3 @@ export function tripOf({ status, deadlineAt, arriveAt, route }: Participant): Tr
     ? { arriveAt: tripEnd, durationText: formatDuration(deadlineAt, tripEnd) }
     : null
 }
-
-export function mapSearchUrl(placeName: string) {
-  return `https://map.kakao.com/link/search/${encodeURIComponent(placeName)}`
-}

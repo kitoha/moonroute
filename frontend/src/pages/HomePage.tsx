@@ -55,14 +55,16 @@ export function HomePage() {
           <ResultPreview />
         </section>
 
-        <section className="flex flex-col items-center gap-4 bg-section px-6 py-18 text-center">
-          <p className="font-semibold text-[17px] text-ink-soft">가장 먼저 떠나는 사람 기준</p>
-          <p className="font-semibold text-[88px] leading-none tracking-[-3px]">23:12</p>
-          <p className="max-w-75 text-balance text-[19px] text-ink-soft leading-normal">
-            막차가 가장 이른 사람에 맞춰 모임을 끝낼 시각을 찾아요.
-          </p>
-          <HowItWorksLink className="text-[17px]" />
-        </section>
+        {!isTossScreen() && (
+          <section className="flex flex-col items-center gap-4 bg-section px-6 py-18 text-center">
+            <p className="font-semibold text-[17px] text-ink-soft">가장 먼저 떠나는 사람 기준</p>
+            <p className="font-semibold text-[88px] leading-none tracking-[-3px]">23:12</p>
+            <p className="max-w-75 text-balance text-[19px] text-ink-soft leading-normal">
+              막차가 가장 이른 사람에 맞춰 모임을 끝낼 시각을 찾아요.
+            </p>
+            <HowItWorksLink className="text-[17px]" />
+          </section>
+        )}
 
         <section
           id="steps"
@@ -89,6 +91,7 @@ export function HomePage() {
               </li>
             ))}
           </ol>
+          {isTossScreen() && <HowItWorksLink className="self-center text-[17px]" />}
         </section>
 
         <section className="flex flex-col items-center gap-3.5 px-6 py-18 text-center">
@@ -104,17 +107,19 @@ export function HomePage() {
           </p>
         </section>
 
-        <section className="flex flex-col items-center gap-4 bg-section px-6 py-18 text-center">
-          <h2 className={sectionTitle}>
-            오늘 모임,
-            <br />
-            지금 만들어 보세요.
-          </h2>
-          <p className="text-[17px] text-ink-muted">로그인 없이 바로 만들 수 있어요.</p>
-          <Link to="/new" viewTransition className={`${primaryButton} mt-2`}>
-            모임 만들기
-          </Link>
-        </section>
+        {!isTossScreen() && (
+          <section className="flex flex-col items-center gap-4 bg-section px-6 py-18 text-center">
+            <h2 className={sectionTitle}>
+              오늘 모임,
+              <br />
+              지금 만들어 보세요.
+            </h2>
+            <p className="text-[17px] text-ink-muted">로그인 없이 바로 만들 수 있어요.</p>
+            <Link to="/new" viewTransition className={`${primaryButton} mt-2`}>
+              모임 만들기
+            </Link>
+          </section>
+        )}
       </main>
 
       <footer className="flex flex-col gap-3 border-surface-strong border-t px-6 pt-8 pb-[max(2.5rem,env(safe-area-inset-bottom))]">

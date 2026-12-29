@@ -29,6 +29,13 @@ export function koreanToday(now = new Date()) {
   return seoulParts(now).date
 }
 
+const lastTrainsEndAtHour = 5
+const millisecondsPerHour = 60 * 60 * 1000
+
+export function isPastMeeting(meetDate: string, now = new Date()) {
+  return koreanToday(new Date(now.getTime() - lastTrainsEndAtHour * millisecondsPerHour)) > meetDate
+}
+
 export function addDays(date: string, days: number) {
   return new Date(utcMidnight(date).getTime() + days * millisecondsPerDay)
     .toISOString()
