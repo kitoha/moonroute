@@ -15,12 +15,13 @@ COPY --from=build /workspace/extracted/dependencies/ ./
 COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
 COPY --from=build /workspace/extracted/application/ ./
 RUN java -XX:+UseSerialGC -Xms128m -XX:AOTCacheOutput=moonroute.aot -Xlog:aot*=error \
+    -Dspring.aot.enabled=true \
     -Dspring.context.exit=onRefresh \
-    -Dspring.flyway.enabled=false \
+    -Dmoonroute.migrate-on-start=false \
     -Dspring.jpa.hibernate.ddl-auto=none \
     -Dspring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect \
     -Dspring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
     -jar moonroute.jar
 USER 10001:10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms128m", "-XX:MaxRAMPercentage=70", "-XX:AOTCache=moonroute.aot", "-jar", "moonroute.jar"]
+ENTRYPOINT ["java", "-XX:+UseSerialGC", "-Xms128m", "-XX:MaxRAMPercentage=70", "-XX:AOTCache=moonroute.aot", "-Dspring.aot.enabled=true", "-jar", "moonroute.jar"]

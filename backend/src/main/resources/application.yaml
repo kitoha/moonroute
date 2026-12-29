@@ -42,6 +42,7 @@ management:
       show-components: never
       show-details: never
 moonroute:
+  migrate-on-start: true
   last-train:
     time-limit: ${LAST_TRAIN_TIME_LIMIT:5s}
     preparation-limit: 30s
