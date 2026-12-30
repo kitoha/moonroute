@@ -127,6 +127,9 @@ export function createSampleApi(now = () => Date.now()) {
       meetings.delete(code)
       return { status: 204 }
     }
+    if (method === 'POST' && resource === 'timetable') {
+      return { status: 204 }
+    }
     if (method === 'POST' && resource === 'participants') {
       const home = body.home as { label: string }
       const order = meeting.participants.length

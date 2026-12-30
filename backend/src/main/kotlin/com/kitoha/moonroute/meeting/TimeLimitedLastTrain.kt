@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Component
 import java.time.Duration
+import java.time.LocalDate
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
@@ -50,13 +51,25 @@ class TimeLimitedLastTrain(
         }
     }
 
+    fun loadTimetable(meetDate: LocalDate, dayType: DayType) {
+        try {
+            preparing.runWithin(preparationLimit, "timetable loading") { calculator.loadTimetable(meetDate, dayType) }
+        } catch (_: TimeoutException) {
+            return
+        } catch (exception: ExecutionException) {
+            logWithoutMessage("Timetable loading", exception.cause ?: exception)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
+
     private fun calculate(query: LastTrainQuery, record: CalculationRecord): LastTrainResult = try {
         val calculation = preparing.runWithin(preparationLimit, "preparation") { calculator.prepare(query) }
         normalize(inTurn(record) { calculating.runWithin(timeLimit, "calculation", calculation) })
     } catch (_: TimeoutException) {
         withoutRoute(ParticipantStatus.FAILED)
     } catch (exception: ExecutionException) {
-        logWithoutMessage(exception.cause ?: exception)
+        logWithoutMessage("Last train calculation", exception.cause ?: exception)
         withoutRoute(ParticipantStatus.FAILED)
     } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
@@ -106,10 +119,10 @@ class TimeLimitedLastTrain(
 
     private fun withoutRoute(status: ParticipantStatus) = LastTrainResult(status, null, null, null, emptyList(), false)
 
-    private fun logWithoutMessage(cause: Throwable) {
+    private fun logWithoutMessage(step: String, cause: Throwable) {
         val causes = generateSequence(cause) { it.cause }.take(MAX_LOGGED_CAUSES).map { it.javaClass.name }.toList()
         val ownFrames = cause.stackTrace.filter { it.className.startsWith(OWN_PACKAGE) }.take(MAX_LOGGED_FRAMES)
-        log.warn("Last train calculation failed: {} at {}", causes, ownFrames)
+        log.warn("{} failed: {} at {}", step, causes, ownFrames)
     }
 
     private companion object {

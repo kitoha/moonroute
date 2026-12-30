@@ -1,5 +1,6 @@
 package com.kitoha.moonroute.lasttrain
 
+import com.kitoha.moonroute.meeting.DayType
 import org.springframework.stereotype.Component
 import java.time.Instant
 import java.time.LocalDate
@@ -12,6 +13,10 @@ class TimetableLastTrainCalculator(private val planners: LastTrainPlannerProvide
     override fun prepare(query: LastTrainQuery): () -> LastTrainResult {
         val planner = planners.plannerFor(query.meetDate, query.dayType)
         return { calculateWith(planner, query) }
+    }
+
+    override fun loadTimetable(meetDate: LocalDate, dayType: DayType) {
+        planners.plannerFor(meetDate, dayType)
     }
 
     private fun calculateWith(planner: LastTrainPlanner, query: LastTrainQuery): LastTrainResult {

@@ -80,6 +80,28 @@ class PlannerLoadingTest {
     }
 
     @Test
+    fun calculatesWithTimetableLoadedInAdvance() {
+        val lastTrain = lastTrain()
+
+        lastTrain.loadTimetable(query.meetDate, query.dayType)
+        assertEquals(1, loadCount.get())
+
+        assertEquals(ParticipantStatus.UNSUPPORTED, lastTrain.calculate(query).status)
+        assertEquals(1, loadCount.get())
+    }
+
+    @Test
+    fun calculatesAfterLoadingInAdvanceFailed() {
+        val lastTrain = lastTrain()
+        load = { error("connection lost") }
+        lastTrain.loadTimetable(query.meetDate, query.dayType)
+
+        load = { emptyNetwork }
+
+        assertEquals(ParticipantStatus.UNSUPPORTED, lastTrain.calculate(query).status)
+    }
+
+    @Test
     fun triesAgainAfterFailedLoading() {
         val lastTrain = lastTrain()
         load = { error("connection lost") }

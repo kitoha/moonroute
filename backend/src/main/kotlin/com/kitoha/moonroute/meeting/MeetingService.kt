@@ -24,6 +24,7 @@ class MeetingService(
     private val linkCodes: LinkCodeGenerator,
     private val tokens: AccessTokens,
     private val dailyLimit: DailyMeetingLimit,
+    private val lastTrain: TimeLimitedLastTrain,
     private val clock: Clock,
     transactionManager: PlatformTransactionManager,
 ) {
@@ -59,6 +60,11 @@ class MeetingService(
         val meeting = meetings.findByLinkCode(code).orThrowUnlessOpen(clock.instant())
         val meetingId = checkNotNull(meeting.id)
         return MeetingResponse.of(meeting, participants.findAllByMeetingIdOrderByDeadlineAtAscCreatedAtAsc(meetingId))
+    }
+
+    fun loadTimetable(code: String) {
+        val meeting = meetings.findByLinkCode(code).orThrowUnlessOpen(clock.instant())
+        lastTrain.loadTimetable(meeting.meetDate, meeting.dayType)
     }
 
     @Transactional

@@ -118,6 +118,36 @@ class ParticipantApiTest(
     }
 
     @Test
+    fun loadsTimetableOfTheMeetingDayWithoutHoldingDatabaseConnection() {
+        val pool = dataSource.unwrap(HikariDataSource::class.java).hikariPoolMXBean
+        var connectionsDuringLoading = -1
+        lastTrain.onTimetableLoad = { connectionsDuringLoading = pool.activeConnections }
+
+        assertEquals(204, loadTimetable().status)
+
+        assertEquals(listOf(LocalDate.of(2026, 12, 23) to DayType.WEEKDAY), lastTrain.loadedTimetables)
+        assertEquals(0, connectionsDuringLoading)
+    }
+
+    @Test
+    fun answersNormallyWhenTimetableLoadingFails(output: CapturedOutput) {
+        lastTrain.onTimetableLoad = { error("connection lost") }
+
+        assertEquals(204, loadTimetable().status)
+
+        assertTrue("Timetable loading failed" in output.all)
+    }
+
+    @Test
+    fun loadsTimetableOnlyForOpenMeeting() {
+        assertProblem(loadTimetable("zzzzzzzz"), 404, "MEETING_NOT_FOUND")
+        clock.now = Instant.parse("2026-12-25T15:00:00Z")
+        assertProblem(loadTimetable(), 410, "MEETING_EXPIRED")
+
+        assertTrue(lastTrain.loadedTimetables.isEmpty())
+    }
+
+    @Test
     fun savesFailedWhenCalculationThrows() {
         lastTrain.answer = { error("calculation broke") }
 
@@ -474,6 +504,9 @@ class ParticipantApiTest(
             ownerToken?.let { header("X-Owner-Token", it) }
         }.andReturn()
         .response
+
+    private fun loadTimetable(code: String = meeting.code): MockHttpServletResponse =
+        mockMvc.post("/api/meetings/$code/timetable").andReturn().response
 
     private fun findMeeting(): JsonNode =
         json.readTree(mockMvc.get("/api/meetings/${meeting.code}").andReturn().response.contentAsByteArray)

@@ -7,6 +7,7 @@ import { renderApp } from '../test/renderApp'
 
 const meetingUrl = 'GET /api/meetings/k3x9q2ab'
 const joinUrl = 'POST /api/meetings/k3x9q2ab/participants'
+const timetableUrl = 'POST /api/meetings/k3x9q2ab/timetable'
 const minji = participantWith()
 
 const handlers = {
@@ -70,6 +71,32 @@ test('saves the edit token and moves to the result after calculating', async () 
     participants: [{ id: 'p-jihun', editToken: 'edit' }],
   })
   expect(localStorage.getItem('moonroute:k3x9q2ab')).not.toMatch(/37\.4979|강남/)
+})
+
+test('has the timetable loaded while the home is being entered', async () => {
+  const requests = stubApi({
+    ...handlers,
+    [timetableUrl]: () => new Response(null, { status: 204 }),
+  })
+  renderApp('/m/k3x9q2ab/join')
+  await screen.findByRole('textbox', { name: '이름' })
+  await userEvent.type(screen.getByRole('textbox', { name: '이름' }), '지훈')
+  expect(requests.filter(({ url }) => url.pathname.endsWith('/timetable'))).toHaveLength(1)
+})
+
+test('calculates even when loading the timetable in advance fails', async () => {
+  stubApi({
+    ...handlers,
+    [timetableUrl]: connectionFailure,
+    [joinUrl]: () =>
+      Response.json(
+        { participantId: 'p-jihun', editToken: 'edit', participant: participantWith() },
+        { status: 201 },
+      ),
+  })
+  const router = renderApp('/m/k3x9q2ab/join')
+  await fillAndSubmit()
+  await waitFor(() => expect(router.state.location.pathname).toBe('/m/k3x9q2ab'))
 })
 
 test('requires a name and a station chosen from the list', async () => {
